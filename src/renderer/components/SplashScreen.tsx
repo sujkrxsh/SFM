@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BackdropPalette } from '../visuals/palette';
 import { AzelmaOrb } from './AzelmaOrb';
 import { CloseIcon } from './Icons';
+import { SfmLogo } from './SfmLogo';
 import {
   computeSplashProgressPercent,
   SPLASH_MORPH_DURATION_MS,
@@ -64,7 +65,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     >
       <header className="splash-drag-bar">
         <span className="splash-brand" translate="no">
-          SFM
+          <SfmLogo size={16} />
+          <span>SFM</span>
         </span>
         <button
           type="button"

@@ -6972,3 +6972,42 @@ input {
     --hairline: rgba(255, 255, 255, 0.22);
   }
 }
+
+/* Official SFM Waveform-Orb Brand Emblem Alignment */
+.sfm-logo-mark {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.splash-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.onboarding-brand-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+
+.settings-flyout-brand-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.help-modal-brand-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}

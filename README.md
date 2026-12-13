@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/stack-Electron%2035%20%C2%B7%20React%20%C2%B7%20TypeScript-0F172A?style=flat-square&labelColor=1E293B&color=475569" alt="Electron 35 · React · TypeScript" />
   <img src="https://img.shields.io/badge/privacy-100%25%20Local--First-0F172A?style=flat-square&labelColor=1E293B&color=0EA5E9" alt="100% Local-First" />
   <img src="https://img.shields.io/badge/weights-Zero%20Bundled%20Models-0F172A?style=flat-square&labelColor=1E293B&color=8B5CF6" alt="Zero Bundled Models" />
+  <a href="#ai-assisted-development"><img src="https://img.shields.io/badge/workflow-AI--Assisted%20%C2%B7%20Human--Directed-0F172A?style=flat-square&labelColor=1E293B&color=14B8A6" alt="AI-Assisted · Human-Directed" /></a>
 </p>
 
 <p>
@@ -22,6 +23,7 @@
   <a href="#screenshots">Screenshots</a> &nbsp;&middot;&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;&middot;&nbsp;
   <a href="#byo-models">BYO Models</a> &nbsp;&middot;&nbsp;
+  <a href="#roadmap">Roadmap</a> &nbsp;&middot;&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;&middot;&nbsp;
   <a href="#build-from-source">Build from Source</a> &nbsp;&middot;&nbsp;
   <a href="#security">Security</a>
@@ -132,6 +134,17 @@ Zero AI weights or voices are shipped in the repository or installer. You stay i
 
 ---
 
+## Roadmap
+
+**SFM `v1.0.0` was intentionally built on Electron as a proof of concept** to rapidly iterate on and validate the dual-deck audio engine, 3D Orb/WebGL visual design, and local AI DJ curation experience. With the core product direction proven, two major initiatives guide what comes next:
+
+| Milestone | Scope & Goal |
+| :--- | :--- |
+| **DJ Mode Queue &amp; Library Revision (`v1.x`)** | Reworking how DJ Mode coordinates live queues, upcoming curated sets, and deep library browsing so moving between autonomous AI radio blocks and direct track/album control is faster, cleaner, and far more flexible. |
+| **Native Rust Overhaul (`v2.0`)** | A ground-up native rewrite in **Rust** to eliminate Electron and Chromium's baseline memory overhead, reduce RAM pressure, and leave more system headroom so local LLMs and speech engines run noticeably smoother and faster on consumer hardware. |
+
+---
+
 ## Architecture
 
 ```mermaid
@@ -178,6 +191,12 @@ flowchart LR
 | **Zero Bundled Weights** | Build scripts and packaged smoke tests enforce `zeroModelsBundled: true` across every release artifact. |
 
 See [SECURITY.md](SECURITY.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for the full threat model and subsystem specs.
+
+---
+
+## AI-Assisted Development
+
+SFM is built using **AI-assisted coding workflows** directed by human architecture, product design, visual review, and strict verification. Every subsystem is governed by explicit security and privacy invariants, backed by automated Vitest and Python sidecar unit tests plus packaged Windows smoke checks (`zeroModelsBundled: true`, `externalRequests: []`, and `0` lingering processes).
 
 ---
 

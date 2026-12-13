@@ -1,6 +1,7 @@
 import React from 'react';
 import { CloseIcon, MaximizeIcon, MinimizeIcon } from './Icons';
 import { ModeSwitcher, type AppViewMode } from './ModeSwitcher';
+import { SfmLogo } from './SfmLogo';
 
 interface TitleBarProps {
   isMaximized: boolean;
@@ -27,6 +28,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
     <div className={`titlebar-hover-zone ${pinned ? 'pinned' : ''}`}>
       <header className={`titlebar ${pinned ? 'pinned' : ''}`}>
         <div className="titlebar-brand">
+          <SfmLogo size={17} />
           <span translate="no">SFM</span>
           {scanStatusText && <span className="titlebar-status">{scanStatusText}</span>}
         </div>

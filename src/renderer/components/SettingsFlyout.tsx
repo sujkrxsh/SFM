@@ -14,6 +14,7 @@ import type { PlayerSnapshot } from '../audio/audioEngine';
 import type { FrameBudgetSnapshot } from '../visuals/frameBudget';
 import type { HelpTabId } from './HelpModal';
 import { CloseIcon, FolderIcon } from './Icons';
+import { SfmLogo } from './SfmLogo';
 import {
   AnimatedCheckbox,
   LearnMoreButton,
@@ -173,9 +174,12 @@ export const SettingsFlyout: React.FC<SettingsFlyoutProps> = ({
         inert={!open}
       >
         <header className="settings-flyout-header">
-          <div className="settings-flyout-title-wrap">
-            <h2 className="settings-flyout-title">Settings</h2>
-            <span className="settings-flyout-sub">Private · Local-First · SFM</span>
+          <div className="settings-flyout-brand-head">
+            <SfmLogo size={24} />
+            <div className="settings-flyout-title-wrap">
+              <h2 className="settings-flyout-title">Settings</h2>
+              <span className="settings-flyout-sub">Private · Local-First · SFM</span>
+            </div>
           </div>
           <div className="settings-inline-actions">
             <button

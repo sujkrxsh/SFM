@@ -38,6 +38,11 @@ files:
   - "!node_modules/node-llama-cpp/llama/gitRelease.bundle"
   - "!node_modules/@node-llama-cpp/win-x64-cuda*/**"
 extraResources:
+  - from: build
+    to: build
+    filter:
+      - icon.ico
+      - icon.png
   - from: sidecar
     to: sidecar
     filter:
@@ -63,6 +68,8 @@ win:
   signAndEditExecutable: false
 nsis:
   artifactName: SFM-Setup-${version}-win-x64.${ext}
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true

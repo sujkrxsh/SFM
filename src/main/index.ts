@@ -212,6 +212,18 @@ function morphWindowToFull(
   return activeMorphPromise;
 }
 
+function resolveAppIconPath(): string | undefined {
+  const candidates = [
+    path.join(process.resourcesPath, 'build', 'icon.ico'),
+    path.join(process.resourcesPath, 'build', 'icon.png'),
+    path.join(__dirname, '..', 'build', 'icon.ico'),
+    path.join(__dirname, '..', 'build', 'icon.png'),
+    path.join(process.cwd(), 'build', 'icon.ico'),
+    path.join(process.cwd(), 'build', 'icon.png'),
+  ];
+  return candidates.find((p) => fs.existsSync(p));
+}
+
 function createMainWindow(database: LibraryDatabase, launchInSplash: boolean): BrowserWindow {
   const workAreas = screen.getAllDisplays().map((d) => d.workArea);
   const initialBounds = loadPersistedWindowBounds(database, workAreas);
@@ -221,6 +233,7 @@ function createMainWindow(database: LibraryDatabase, launchInSplash: boolean): B
   windowMorphState = launchInSplash ? 'splash' : 'full';
 
   const splashRect = computeCenteredSplashBounds(initialBounds, workAreas);
+  const appIconPath = resolveAppIconPath();
 
   const win = new BrowserWindow({
     x: launchInSplash ? splashRect.x : initialBounds.x,
@@ -231,6 +244,7 @@ function createMainWindow(database: LibraryDatabase, launchInSplash: boolean): B
     minHeight: launchInSplash ? Math.min(SPLASH_WINDOW_HEIGHT, splashRect.height) : WINDOW_MIN_HEIGHT,
     resizable: !launchInSplash,
     frame: false,
+    icon: appIconPath,
     backgroundColor: '#090b11',
     show: false,
     webPreferences: {

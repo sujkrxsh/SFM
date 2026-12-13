@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CloseIcon } from './Icons';
+import { SfmLogo } from './SfmLogo';
 
 export type HelpTabId = 'llm' | 'speech' | 'storage' | 'troubleshooting';
 
@@ -59,12 +60,15 @@ export const HelpModal: React.FC<HelpModalProps> = ({
         data-help-modal="true"
       >
         <header className="help-modal-header">
-          <div>
-            <h2 className="help-modal-title">SFM Model Guide &amp; Help</h2>
-            <p className="help-modal-sub">
-              22 built-in local female &amp; male host voices + Bring-Your-Own local GGUF LLM —
-              100% private, zero cloud accounts.
-            </p>
+          <div className="help-modal-brand-head">
+            <SfmLogo size={26} />
+            <div>
+              <h2 className="help-modal-title">SFM Model Guide &amp; Help</h2>
+              <p className="help-modal-sub">
+                22 built-in local female &amp; male host voices + Bring-Your-Own local GGUF LLM —
+                100% private, zero cloud accounts.
+              </p>
+            </div>
           </div>
           <button
             ref={closeBtnRef}

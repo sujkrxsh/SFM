@@ -31,6 +31,7 @@ import type { BackdropPalette } from '../visuals/palette';
 import { AzelmaOrb } from './AzelmaOrb';
 import type { HelpTabId } from './HelpModal';
 import { FolderIcon } from './Icons';
+import { SfmLogo } from './SfmLogo';
 import {
   AvatarGroupHover,
   ConfettiBurst,
@@ -449,6 +450,11 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
       <div className="onboarding-card onboarding-card-wide">
         <div className="onboarding-confetti-anchor">
           <ConfettiBurst triggerKey={confettiKey} />
+        </div>
+
+        <div className="onboarding-brand-row">
+          <SfmLogo size={20} />
+          <span translate="no">SFM</span>
         </div>
 
         <div className="onboarding-stepper" aria-label={`Setup step ${stage} of 4`}>
