@@ -1,0 +1,10 @@
+# SFM Local Speech Sidecar — CPU-only PyTorch + Pocket TTS / Kokoro ONNX + FastAPI/Uvicorn
+# Install torch CPU wheel first if using Pocket TTS:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+pocket-tts>=4.0.0
+kokoro-onnx>=0.4.7
+onnxruntime>=1.20
+fastapi>=0.100
+uvicorn>=0.30
+pydantic>=2
+safetensors>=0.4.0

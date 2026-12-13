@@ -1,0 +1,69 @@
+appId: com.sfm.radio
+productName: SFM
+copyright: Copyright © 2026 Suj K
+directories:
+  output: release
+  buildResources: build
+asar: true
+asarUnpack:
+  - dist-electron/directorWorker.mjs
+  - node_modules/better-sqlite3/**
+  - node_modules/node-llama-cpp/**
+  - node_modules/@node-llama-cpp/**
+  - node_modules/**
+files:
+  - dist/**
+  - dist-electron/**
+  - package.json
+  - node_modules/node-llama-cpp/**
+  - node_modules/@node-llama-cpp/**
+  - "!spikes/**"
+  - "!tests/**"
+  - "!scripts/**"
+  - "!sidecar/**"
+  - "!release/**"
+  - "!models/**"
+  - "!voices/**"
+  - "!**/*.gguf"
+  - "!**/*.safetensors"
+  - "!**/*.onnx"
+  - "!**/*.bin"
+  - "!**/*.pt"
+  - "!**/*.pth"
+  - "!**/*.map"
+  - "!node_modules/better-sqlite3/deps/**"
+  - "!node_modules/better-sqlite3/src/**"
+  - "!node_modules/better-sqlite3/build/Release/obj/**"
+  - "!node_modules/node-llama-cpp/llama/gitRelease.bundle"
+  - "!node_modules/@node-llama-cpp/win-x64-cuda*/**"
+extraResources:
+  - from: sidecar
+    to: sidecar
+    filter:
+      - tts_server.py
+      - requirements.txt
+      - "!**/*.gguf"
+      - "!**/*.safetensors"
+      - "!**/*.onnx"
+      - "!**/*.bin"
+      - "!.venv/**"
+      - "!__pycache__/**"
+      - "!voices/**"
+      - "!models/**"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: dir
+      arch:
+        - x64
+  icon: build/icon.ico
+  signAndEditExecutable: false
+nsis:
+  artifactName: SFM-Setup-${version}-win-x64.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: SFM

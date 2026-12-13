@@ -1,0 +1,59 @@
+{
+  "name": "sfm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SFM — Private, local-first desktop radio player with Bring-Your-Own local AI models, on-demand TTS voices, synced karaoke lyrics, and animated album artwork.",
+  "license": "MIT",
+  "author": "Suj K",
+  "keywords": [
+    "electron",
+    "music-player",
+    "local-first",
+    "radio",
+    "ai-dj",
+    "llama-cpp",
+    "tts",
+    "kokoro",
+    "pocket-tts",
+    "lyrics",
+    "web-audio"
+  ],
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "clean:models": "node scripts/clean-build-artifacts.mjs",
+    "clean:release": "node scripts/clean-build-artifacts.mjs --wipe-release",
+    "build:renderer": "vite build",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build": "npm run clean:models && npm run build:renderer && npm run build:electron",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.main.json --noEmit",
+    "test": "vitest run",
+    "start": "npm run build && electron .",
+    "dist:dir": "npm run clean:release && npm run build:renderer && npm run build:electron && electron-builder --win dir --x64",
+    "dist:win": "npm run clean:release && npm run build:renderer && npm run build:electron && electron-builder --win nsis dir --x64",
+    "smoke:phase5": "node scripts/smoke-phase5.mjs"
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.1",
+    "better-sqlite3": "13.2.0",
+    "chokidar": "^6.0.0",
+    "music-metadata": "13.1.0",
+    "node-llama-cpp": "^3.22.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "electron": "35.7.5",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.5",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}

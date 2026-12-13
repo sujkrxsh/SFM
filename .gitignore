@@ -1,0 +1,38 @@
+# Dependencies & local Python virtual environments
+node_modules/
+sidecar/.venv/
+sidecar/__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# Build & packaging outputs
+dist/
+dist-electron/
+release/
+release/smoke-screenshots/
+
+# Local AI models, voice weights & binary artifacts (zero models in repo)
+models/
+voices/
+*.gguf
+*.onnx
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Local SQLite databases & runtime caches
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Logs, environment & OS metadata
+*.log
+npm-debug.log*
+.env
+.env.*
+.DS_Store
+Thumbs.db

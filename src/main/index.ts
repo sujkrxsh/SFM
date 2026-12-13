@@ -1,0 +1,722 @@
+import { app, BrowserWindow, protocol, screen, session } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { BlockBankProgressEvent, DirectorStatus } from '../shared/director';
+import { IPC_CHANNELS } from '../shared/ipc';
+import type { TtsSidecarStatus } from '../shared/ttsFrame';
+import type {
+  AnimatedArtworkDownloadProgress,
+  InitErrorReport,
+  LibraryUpdatedEvent,
+  MediaKeyAction,
+  ScanProgress,
+} from '../shared/types';
+import { AnimatedArtworkManager } from './artwork/appleAnimatedArtwork';
+import { LibraryDatabase } from './db/database';
+import { DirectorManager } from './director/directorManager';
+import { buildInitErrorReport } from './errors/initErrors';
+import { registerIpcHandlers, unregisterIpcHandlers } from './ipc/registerIpc';
+import { LibraryWatcher } from './library/libraryWatcher';
+import { LibraryScanner } from './library/scanner';
+import { handleMediaProtocolRequest, MEDIA_SCHEME } from './protocol/mediaProtocol';
+import { TtsSidecarManager } from './tts/sidecarManager';
+import { VoiceAvatarCache } from './tts/voiceAvatarCache';
+import { WindowsMediaControls } from './windows/mediaControls';
+import {
+  computeCenteredSplashBounds,
+  interpolateWindowBounds,
+  loadPersistedWindowBounds,
+  loadUserPreferences,
+  savePersistedWindowBounds,
+  SPLASH_MORPH_DURATION_MS,
+  SPLASH_WINDOW_HEIGHT,
+  SPLASH_WINDOW_WIDTH,
+  WINDOW_MIN_HEIGHT,
+  WINDOW_MIN_WIDTH,
+  type PersistedWindowBounds,
+  type WindowRect,
+} from './windows/windowState';
+
+const customUserData = process.env.SFM_USER_DATA_DIR;
+if (customUserData) {
+  app.setPath('userData', customUserData);
+}
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+  process.exit(0);
+}
+
+app.setAppUserModelId('com.sfm.radio');
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: MEDIA_SCHEME,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true,
+    },
+  },
+]);
+
+let mainWindow: BrowserWindow | null = null;
+let db: LibraryDatabase | null = null;
+let scanner: LibraryScanner | null = null;
+let watcher: LibraryWatcher | null = null;
+let mediaControls: WindowsMediaControls | null = null;
+let ttsSidecar: TtsSidecarManager | null = null;
+let voiceAvatarCache: VoiceAvatarCache | null = null;
+let director: DirectorManager | null = null;
+let animatedArtworkManager: AnimatedArtworkManager | null = null;
+let isShuttingDown = false;
+let windowLaunchMode: 'splash' | 'full' = 'full';
+let windowMorphState: 'splash' | 'morphing' | 'full' = 'full';
+let targetFullBounds: PersistedWindowBounds | null = null;
+let morphTimer: ReturnType<typeof setInterval> | null = null;
+let activeMorphPromise: Promise<{ morphed: boolean; isMaximized: boolean }> | null = null;
+const initErrors: InitErrorReport[] = [];
+
+function recordInitError(report: InitErrorReport): void {
+  initErrors.unshift(report);
+  if (initErrors.length > 20) initErrors.length = 20;
+  sendToRenderer(IPC_CHANNELS.EVENT_INIT_ERROR, report);
+}
+
+function ensureAppDirectories(): {
+  dbPath: string;
+  artCacheDir: string;
+  voicesDir: string;
+  modelsDir: string;
+} {
+  const userData = app.getPath('userData');
+  const dbDir = path.join(userData, 'db');
+  const artCacheDir = path.join(userData, 'artwork-cache');
+  const modelsDir = path.join(userData, 'models');
+  const voicesDir = path.join(userData, 'voices');
+  const logsDir = path.join(userData, 'logs');
+
+  for (const dir of [dbDir, artCacheDir, modelsDir, voicesDir, logsDir]) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  return {
+    dbPath: path.join(dbDir, 'sfm.sqlite'),
+    artCacheDir,
+    voicesDir,
+    modelsDir,
+  };
+}
+
+function sendToRenderer<T>(channel: string, payload: T): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(channel, payload);
+}
+
+function clearMorphTimer(): void {
+  if (morphTimer) {
+    clearInterval(morphTimer);
+    morphTimer = null;
+  }
+}
+
+function morphWindowToFull(
+  requestedDurationMs = SPLASH_MORPH_DURATION_MS,
+): Promise<{ morphed: boolean; isMaximized: boolean }> {
+  const win = mainWindow;
+  if (!win || win.isDestroyed()) {
+    return Promise.resolve({ morphed: false, isMaximized: false });
+  }
+  if (windowMorphState === 'full') {
+    return Promise.resolve({ morphed: true, isMaximized: win.isMaximized() });
+  }
+  if (activeMorphPromise) {
+    return activeMorphPromise;
+  }
+
+  windowMorphState = 'morphing';
+  const workAreas = screen.getAllDisplays().map((d) => d.workArea);
+  const fullTarget =
+    targetFullBounds ??
+    (db
+      ? loadPersistedWindowBounds(db, workAreas)
+      : {
+          x: Math.round((workAreas[0]?.x ?? 0) + ((workAreas[0]?.width ?? 1280) - 1120) / 2),
+          y: Math.round((workAreas[0]?.y ?? 0) + ((workAreas[0]?.height ?? 800) - 740) / 2),
+          width: 1120,
+          height: 740,
+          isMaximized: false,
+        });
+  const toRect: WindowRect = {
+    x: fullTarget.x ?? 120,
+    y: fullTarget.y ?? 80,
+    width: fullTarget.width,
+    height: fullTarget.height,
+  };
+  const fromBounds = win.getBounds();
+  const fromRect: WindowRect = {
+    x: fromBounds.x,
+    y: fromBounds.y,
+    width: fromBounds.width,
+    height: fromBounds.height,
+  };
+  const durationMs = Math.max(0, Math.min(1500, Math.round(requestedDurationMs)));
+
+  const finishMorph = (): { morphed: boolean; isMaximized: boolean } => {
+    clearMorphTimer();
+    activeMorphPromise = null;
+    if (win.isDestroyed()) {
+      windowMorphState = 'full';
+      return { morphed: false, isMaximized: false };
+    }
+    win.setMinimumSize(WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT);
+    win.setResizable(true);
+    win.setBounds(toRect, false);
+    if (fullTarget.isMaximized) {
+      win.maximize();
+    }
+    windowMorphState = 'full';
+    windowLaunchMode = 'full';
+    mediaControls?.updateThumbarButtons(win, false, false);
+    return { morphed: true, isMaximized: win.isMaximized() };
+  };
+
+  if (durationMs <= 16) {
+    return Promise.resolve(finishMorph());
+  }
+
+  activeMorphPromise = new Promise((resolve) => {
+    const startMs = performance.now();
+    morphTimer = setInterval(() => {
+      if (win.isDestroyed() || isShuttingDown) {
+        resolve(finishMorph());
+        return;
+      }
+      const t = Math.min(1, (performance.now() - startMs) / durationMs);
+      if (t >= 1) {
+        resolve(finishMorph());
+        return;
+      }
+      const stepBounds = interpolateWindowBounds(fromRect, toRect, t);
+      try {
+        win.setBounds(stepBounds, false);
+      } catch {
+        // ignore transient bounds rejection
+      }
+    }, 16);
+  });
+
+  return activeMorphPromise;
+}
+
+function createMainWindow(database: LibraryDatabase, launchInSplash: boolean): BrowserWindow {
+  const workAreas = screen.getAllDisplays().map((d) => d.workArea);
+  const initialBounds = loadPersistedWindowBounds(database, workAreas);
+  targetFullBounds = initialBounds;
+
+  windowLaunchMode = launchInSplash ? 'splash' : 'full';
+  windowMorphState = launchInSplash ? 'splash' : 'full';
+
+  const splashRect = computeCenteredSplashBounds(initialBounds, workAreas);
+
+  const win = new BrowserWindow({
+    x: launchInSplash ? splashRect.x : initialBounds.x,
+    y: launchInSplash ? splashRect.y : initialBounds.y,
+    width: launchInSplash ? splashRect.width : initialBounds.width,
+    height: launchInSplash ? splashRect.height : initialBounds.height,
+    minWidth: launchInSplash ? Math.min(SPLASH_WINDOW_WIDTH, splashRect.width) : WINDOW_MIN_WIDTH,
+    minHeight: launchInSplash ? Math.min(SPLASH_WINDOW_HEIGHT, splashRect.height) : WINDOW_MIN_HEIGHT,
+    resizable: !launchInSplash,
+    frame: false,
+    backgroundColor: '#090b11',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+    },
+  });
+
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, targetUrl) => {
+    const devUrl = process.env.VITE_DEV_SERVER_URL;
+    if (devUrl && targetUrl.startsWith(devUrl)) return;
+    event.preventDefault();
+  });
+
+  let boundsSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  const persistBoundsNow = () => {
+    if (win.isDestroyed() || isShuttingDown || !db || windowMorphState !== 'full') return;
+    const isMax = win.isMaximized();
+    const b = isMax ? win.getNormalBounds() : win.getBounds();
+    try {
+      savePersistedWindowBounds(db, {
+        x: b.x,
+        y: b.y,
+        width: b.width,
+        height: b.height,
+        isMaximized: isMax,
+      });
+    } catch {
+      // ignore if DB already closed during quit
+    }
+  };
+  const scheduleBoundsSave = () => {
+    if (windowMorphState !== 'full') return;
+    if (boundsSaveTimer) clearTimeout(boundsSaveTimer);
+    boundsSaveTimer = setTimeout(() => {
+      boundsSaveTimer = null;
+      persistBoundsNow();
+    }, 250);
+  };
+
+  win.on('resize', scheduleBoundsSave);
+  win.on('move', scheduleBoundsSave);
+  win.on('maximize', () => {
+    sendToRenderer(IPC_CHANNELS.EVENT_WINDOW_MAXIMIZED, true);
+    scheduleBoundsSave();
+  });
+  win.on('unmaximize', () => {
+    sendToRenderer(IPC_CHANNELS.EVENT_WINDOW_MAXIMIZED, false);
+    scheduleBoundsSave();
+  });
+  win.on('close', () => {
+    clearMorphTimer();
+    if (boundsSaveTimer) {
+      clearTimeout(boundsSaveTimer);
+      boundsSaveTimer = null;
+    }
+    persistBoundsNow();
+  });
+
+  win.once('show', () => {
+    if (!launchInSplash) {
+      mediaControls?.updateThumbarButtons(win, false, false);
+    }
+  });
+
+  win.once('ready-to-show', () => {
+    if (!launchInSplash && initialBounds.isMaximized) {
+      win.maximize();
+    }
+    win.show();
+    if (!launchInSplash) {
+      mediaControls?.updateThumbarButtons(win, false, false);
+    }
+  });
+
+  win.on('closed', () => {
+    clearMorphTimer();
+    mainWindow = null;
+  });
+
+  const devServerUrl = process.env.VITE_DEV_SERVER_URL;
+  if (devServerUrl) {
+    void win.loadURL(devServerUrl);
+  } else {
+    void win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  }
+
+  return win;
+}
+
+app.on('second-instance', () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
+
+app.whenReady().then(async () => {
+  const { dbPath, artCacheDir, voicesDir, modelsDir } = ensureAppDirectories();
+
+  try {
+    db = new LibraryDatabase(dbPath, artCacheDir);
+    db.validateRootsOnStartup();
+  } catch (err: unknown) {
+    // Attempt safe recovery if a corrupt SQLite file blocks startup
+    const backupPath = `${dbPath}.corrupt.${Date.now()}.bak`;
+    try {
+      if (fs.existsSync(dbPath)) fs.renameSync(dbPath, backupPath);
+    } catch {
+      // ignore
+    }
+    db = new LibraryDatabase(dbPath, artCacheDir);
+    recordInitError(
+      buildInitErrorReport({
+        subsystem: 'database',
+        code: 'DB_RECOVERED',
+        title: 'Local library index rebuilt',
+        message:
+          err instanceof Error
+            ? `SFM recovered from a damaged database file (${err.message.slice(0, 120)}).`
+            : 'SFM recovered from a damaged database file.',
+        recoveryHint: 'Re-select your music folders to rebuild the index.',
+      }),
+    );
+  }
+
+  scanner = new LibraryScanner(db, (progress: ScanProgress) => {
+    sendToRenderer(IPC_CHANNELS.EVENT_SCAN_PROGRESS, progress);
+    if (
+      progress.status === 'completed' &&
+      db &&
+      (progress.filesAdded > 0 || progress.filesChanged > 0 || progress.filesRemoved > 0)
+    ) {
+      sendToRenderer<LibraryUpdatedEvent>(IPC_CHANNELS.EVENT_LIBRARY_UPDATED, {
+        reason: 'scan',
+        added: progress.filesAdded,
+        changed: progress.filesChanged,
+        removed: progress.filesRemoved,
+        libraryRevision: progress.libraryRevision,
+        trackCount: db.getTrackCount(),
+      });
+    }
+  });
+
+  watcher = new LibraryWatcher(db, scanner, {
+    onLibraryUpdated: (event: LibraryUpdatedEvent) => {
+      sendToRenderer(IPC_CHANNELS.EVENT_LIBRARY_UPDATED, event);
+    },
+  });
+
+  mediaControls = new WindowsMediaControls((action: MediaKeyAction) => {
+    sendToRenderer(IPC_CHANNELS.EVENT_MEDIA_KEY, action);
+  });
+  try {
+    mediaControls.registerGlobalMediaKeys();
+  } catch {
+    // Non-fatal if another app owns global media shortcuts
+  }
+
+  const savedPrefs = loadUserPreferences(db);
+  voiceAvatarCache = new VoiceAvatarCache(voicesDir);
+  const animatedArtworkDir = path.join(app.getPath('userData'), 'animated-artwork');
+  animatedArtworkManager = new AnimatedArtworkManager({
+    db,
+    cacheDir: animatedArtworkDir,
+  });
+
+  const sidecarScriptPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'sidecar', 'tts_server.py')
+    : path.resolve(__dirname, '..', 'sidecar', 'tts_server.py');
+
+  ttsSidecar = new TtsSidecarManager({
+    sidecarScriptPath,
+    voicesDir,
+    userDataDir: app.getPath('userData'),
+    appExePath: app.getPath('exe'),
+    resourcesPath: app.isPackaged ? process.resourcesPath : undefined,
+    initialVoiceId: savedPrefs.selectedVoiceId,
+    initialPace: savedPrefs.ttsPace,
+    onStatusChange: (status: TtsSidecarStatus) => {
+      sendToRenderer(IPC_CHANNELS.EVENT_TTS_STATUS, status);
+    },
+    onInitError: (report) => {
+      recordInitError(report);
+    },
+  });
+
+  const rawWorkerPath = path.join(__dirname, 'directorWorker.mjs');
+  const workerScriptPath = app.isPackaged
+    ? rawWorkerPath.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1')
+    : rawWorkerPath;
+
+  director = new DirectorManager({
+    db,
+    modelsDir,
+    workerScriptPath,
+    onStatusChange: (status: DirectorStatus) => {
+      sendToRenderer(IPC_CHANNELS.EVENT_DIRECTOR_STATUS, status);
+    },
+    onBankProgress: (event: BlockBankProgressEvent) => {
+      sendToRenderer(IPC_CHANNELS.EVENT_BLOCK_BANK_PROGRESS, event);
+    },
+    onInitError: (report) => {
+      recordInitError(report);
+    },
+  });
+
+  if (savedPrefs.activeModelId) {
+    try {
+      director.selectModel(savedPrefs.activeModelId);
+    } catch {
+      // Model removed externally — director reconciles automatically
+    }
+  }
+
+  // Eagerly ensure local frosted-glass profile emblems exist for all installed LLM models,
+  // all 22 curated female & male host voice presets, and any imported custom voices (0 network requests)
+  for (const m of director.models.listInstalledModels()) {
+    voiceAvatarCache.ensureGlassProfile(m.id, m.orbPalette, 'prism');
+  }
+  voiceAvatarCache.ensureAllPresetAvatars();
+  for (const cv of ttsSidecar.voiceStore.listCustomVoices()) {
+    voiceAvatarCache.ensureAvatarForVoice(cv.id, cv.orbPalette);
+  }
+
+  // Non-blocking speech sidecar startup (only spawns Python if a voice preset is already provisioned locally)
+  if (process.env.SFM_SKIP_TTS_STARTUP !== '1') {
+    void ttsSidecar.start();
+  }
+
+  protocol.handle(MEDIA_SCHEME, (request) => {
+    if (isShuttingDown || !db) {
+      return new Response('Shutting down', { status: 503 });
+    }
+    return handleMediaProtocolRequest(request, db, voiceAvatarCache, animatedArtworkDir);
+  });
+
+  registerIpcHandlers({
+    db,
+    scanner,
+    watcher,
+    mediaControls,
+    ttsSidecar,
+    voiceAvatarCache,
+    director,
+    animatedArtwork: animatedArtworkManager,
+    getMainWindow: () => mainWindow,
+    getLaunchMode: () => windowLaunchMode,
+    morphWindowToFull: (durationMs?: number) => morphWindowToFull(durationMs),
+    getInitErrors: () => [...initErrors],
+    onAnimatedArtworkProgress: (progress: AnimatedArtworkDownloadProgress) => {
+      sendToRenderer(IPC_CHANNELS.EVENT_ANIMATED_ARTWORK_PROGRESS, progress);
+    },
+  });
+
+  const activeRoots = db.listRoots().filter((r) => r.status === 'active');
+  void watcher.syncRoots(activeRoots);
+
+  const smokeMode = process.env.SFM_SMOKE_MODE || '';
+  let preWindowScanResult: ScanProgress | null = null;
+  if (smokeMode === 'phase5-packaged' && activeRoots.length > 0 && db.getTrackCount() === 0) {
+    preWindowScanResult = await scanner.scan();
+  }
+
+  const shouldLaunchSplash =
+    savedPrefs.onboardingCompleted === true &&
+    activeRoots.length > 0 &&
+    process.env.SFM_SKIP_SPLASH !== '1';
+
+  mainWindow = createMainWindow(db, shouldLaunchSplash);
+
+  if (activeRoots.length > 0 && process.env.SFM_SKIP_STARTUP_SCAN !== '1') {
+    void scanner.scan();
+  }
+
+  // Automated packaged verification probe
+  const allowSmoke =
+    Boolean(process.env.SFM_SMOKE_OUTPUT) &&
+    Boolean(mainWindow) &&
+    (!app.isPackaged ||
+      (Boolean(customUserData) &&
+        (smokeMode === 'phase5-packaged' || smokeMode === 'phase5-onboarding')));
+
+  if (allowSmoke && mainWindow) {
+    const outPath = process.env.SFM_SMOKE_OUTPUT!;
+    const win = mainWindow;
+    const externalRequests: string[] = [];
+
+    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+      if (details.url.startsWith('http://') || details.url.startsWith('https://')) {
+        externalRequests.push(details.url);
+      }
+      callback({});
+    });
+
+    win.webContents.once('did-finish-load', async () => {
+      try {
+        const screenshotDir = process.env.SFM_SMOKE_SCREENSHOT_DIR || '';
+        const capturePng = async (fileName: string) => {
+          if (!screenshotDir) return;
+          try {
+            fs.mkdirSync(screenshotDir, { recursive: true });
+            const img = await win.webContents.capturePage();
+            fs.writeFileSync(path.join(screenshotDir, fileName), img.toPNG());
+          } catch {
+            // best-effort
+          }
+        };
+
+        if (smokeMode === 'phase5-onboarding') {
+          await new Promise((r) => setTimeout(r, 900));
+          await capturePng('sfm-onboarding.png');
+          const report = await win.webContents.executeJavaScript(`
+            (async () => {
+              await document.fonts.ready;
+              const helpBtn = document.querySelector('[data-open-help="true"]');
+              if (helpBtn) helpBtn.click();
+              await new Promise((r) => setTimeout(r, 250));
+              const helpModalOpen = Boolean(document.querySelector('[data-help-modal="true"]'));
+              return {
+                hasSfmApi: typeof window.sfm === 'object' && window.sfm !== null,
+                hasNodeRequire: typeof window.require !== 'undefined',
+                hasOnboarding: Boolean(document.querySelector('[data-onboarding="true"]')),
+                helpModalOpen,
+                titleText: document.title,
+              };
+            })();
+          `);
+          await capturePng('sfm-help-modal.png');
+          fs.writeFileSync(
+            outPath,
+            JSON.stringify({ smokeMode, isPackaged: app.isPackaged, externalRequests, report }, null, 2),
+            'utf8',
+          );
+          return;
+        }
+
+        const scanResult = preWindowScanResult ?? (await scanner!.scan());
+        let splashObserved = false;
+        let splashInitialBounds: { width: number; height: number } | null = null;
+        let morphedFullBounds: { width: number; height: number } | null = null;
+
+        if (shouldLaunchSplash) {
+          const b0 = win.getBounds();
+          splashInitialBounds = { width: b0.width, height: b0.height };
+          const waitSplashEnd = Date.now() + 4000;
+          while (Date.now() < waitSplashEnd) {
+            const hasSplash = await win.webContents.executeJavaScript(
+              `Boolean(document.querySelector('[data-splash-screen="true"]'))`,
+            );
+            if (hasSplash) {
+              splashObserved = true;
+              break;
+            }
+            await new Promise((r) => setTimeout(r, 80));
+          }
+          await new Promise((r) => setTimeout(r, 400));
+          await capturePng('sfm-splash.png');
+
+          const deadline = Date.now() + 45_000;
+          while (Date.now() < deadline) {
+            const done = await win.webContents.executeJavaScript(
+              `Boolean(!document.querySelector('[data-splash-screen="true"]') && document.querySelector('.stage-container'))`,
+            );
+            if (done) break;
+            await new Promise((r) => setTimeout(r, 150));
+          }
+          await new Promise((r) => setTimeout(r, 750));
+          const b1 = win.getBounds();
+          morphedFullBounds = { width: b1.width, height: b1.height };
+        } else {
+          await new Promise((r) => setTimeout(r, 700));
+        }
+
+        await capturePng('sfm-stage.png');
+
+        const stageReport = await win.webContents.executeJavaScript(`
+          (async () => {
+            await document.fonts.ready;
+            const sandboxChecks = {
+              hasSfmApi: typeof window.sfm === 'object' && window.sfm !== null,
+              hasNodeRequire: typeof window.require !== 'undefined',
+              hasNodeProcess: typeof window.process !== 'undefined',
+              hasRawIpcRenderer: typeof window.ipcRenderer !== 'undefined',
+            };
+            const diagRes = await window.sfm.app.getDiagnostics();
+            const dirRes = await window.sfm.director.getStatus();
+            const ttsRes = await window.sfm.tts.getStatus();
+            const tracksRes = await window.sfm.library.search('', 50, 0);
+            const tracks = tracksRes.ok ? tracksRes.data : [];
+
+            let rangeStatus = null;
+            let traversalStatus = null;
+            if (tracks.length > 0) {
+              const r = await fetch(tracks[0].audioUrl, { headers: { Range: 'bytes=0-511' } });
+              rangeStatus = r.status;
+              const bad = await fetch('sfm-media://track/..%2Fsecret');
+              traversalStatus = bad.status;
+            }
+
+            // Open Help modal via TitleBar button and verify
+            const helpBtn = document.querySelector('[data-open-help="true"]');
+            if (helpBtn) helpBtn.click();
+            await new Promise((r) => setTimeout(r, 220));
+            const helpModalOpen = Boolean(document.querySelector('[data-help-modal="true"]'));
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            await new Promise((r) => setTimeout(r, 150));
+
+            const backdrop = document.querySelector('.backdrop-root');
+            return {
+              title: document.title,
+              sandboxChecks,
+              diagnostics: diagRes.ok ? diagRes.data : null,
+              directorStatus: dirRes.ok ? dirRes.data : null,
+              ttsStatus: ttsRes.ok ? ttsRes.data : null,
+              trackCount: tracks.length,
+              rangeStatus,
+              traversalStatus,
+              helpModalOpen,
+              backdropMode: backdrop ? backdrop.getAttribute('data-render-mode') : null,
+              loadedFonts: Array.from(document.fonts)
+                .filter((f) => f.status === 'loaded')
+                .map((f) => f.family),
+            };
+          })();
+        `);
+
+        const directorProbe = await director!.probeRuntime();
+
+        fs.writeFileSync(
+          outPath,
+          JSON.stringify(
+            {
+              smokeMode,
+              isPackaged: app.isPackaged,
+              externalRequests,
+              scanResult,
+              splashObserved,
+              splashInitialBounds,
+              morphedFullBounds,
+              stageReport,
+              directorProbe,
+              hasActiveWorker: director?.hasActiveWorker() ?? false,
+              sidecarPid: ttsSidecar?.getPid() ?? null,
+            },
+            null,
+            2,
+          ),
+          'utf8',
+        );
+      } catch (err) {
+        fs.writeFileSync(outPath, JSON.stringify({ fatal: String(err) }, null, 2), 'utf8');
+      } finally {
+        setTimeout(() => app.quit(), 150);
+      }
+    });
+  }
+});
+
+app.on('before-quit', () => {
+  isShuttingDown = true;
+  clearMorphTimer();
+  scanner?.cancel();
+  void watcher?.closeAll();
+  director?.shutdown();
+  animatedArtworkManager?.cancelDownload();
+  void ttsSidecar?.stop();
+  mediaControls?.unregisterGlobalMediaKeys();
+  unregisterIpcHandlers();
+  try {
+    protocol.unhandle(MEDIA_SCHEME);
+  } catch {
+    // ignore
+  }
+  try {
+    db?.close();
+    db = null;
+  } catch {
+    // ignore
+  }
+});
+
+app.on('window-all-closed', () => {
+  app.quit();
+});
