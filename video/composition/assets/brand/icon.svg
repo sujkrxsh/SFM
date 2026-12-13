@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="sfmOrbFill" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#8BE9FF"/>
+      <stop offset="42%" stop-color="#5B8CFF"/>
+      <stop offset="78%" stop-color="#6F3BFF"/>
+      <stop offset="100%" stop-color="#141326"/>
+    </radialGradient>
+    <linearGradient id="sfmWavePrimary" x1="92" y1="256" x2="420" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7EE8FA"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="sfmOrbRing" x1="68" y1="68" x2="444" y2="444" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.34"/>
+    </linearGradient>
+    <radialGradient id="sfmOuterAura" cx="50%" cy="50%" r="50%">
+      <stop offset="72%" stop-color="#6366F1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Subtle outer halo within ~9% safe padding -->
+  <circle cx="256" cy="256" r="236" fill="url(#sfmOuterAura)"/>
+  <circle cx="256" cy="256" r="222" stroke="#818CF8" stroke-opacity="0.32" stroke-width="6"/>
+
+  <!-- Main luminous waveform orb -->
+  <circle cx="256" cy="256" r="196" fill="url(#sfmOrbFill)"/>
+  <circle cx="256" cy="256" r="196" stroke="url(#sfmOrbRing)" stroke-width="10"/>
+
+  <!-- Primary crisp waveform ribbon (readable from 16x16 to 512x512) -->
+  <path
+    d="M96 256 C134 192, 174 320, 212 256 C238 212, 264 162, 288 256 C314 334, 354 192, 416 256"
+    stroke="url(#sfmWavePrimary)"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+
+  <!-- Secondary harmonic ribbon -->
+  <path
+    d="M110 270 C156 302, 194 218, 244 264 C290 302, 342 232, 404 264"
+    stroke="#E0F2FE"
+    stroke-opacity="0.6"
+    stroke-width="9.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+</svg>

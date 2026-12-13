@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SFM v1.0.0 — Flagship Launch Film (16:9)</title>
+    <style>
+      @font-face {
+        font-family: 'Montserrat';
+        src: url('assets/fonts/montserrat-latin-400-normal.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Montserrat';
+        src: url('assets/fonts/montserrat-latin-500-normal.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Montserrat';
+        src: url('assets/fonts/montserrat-latin-600-normal.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Montserrat';
+        src: url('assets/fonts/montserrat-latin-700-normal.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: block;
+      }
+
+      :root {
+        --bg-obsidian: #07080b;
+        --bg-titanium: #0d1017;
+        --bg-tile: #0f131c;
+        --border-whisper: rgba(255, 255, 255, 0.11);
+        --border-tile: rgba(255, 255, 255, 0.12);
+        --text-primary: #f5f7fa;
+        --text-secondary: #bcc6d6;
+        --text-muted: #93a0b5;
+        --font-display: 'Montserrat', sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg-obsidian);
+        color: var(--text-primary);
+        font-family: var(--font-display);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: radial-gradient(120% 95% at 50% 42%, #0e121b 0%, #07080b 74%);
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+
+      /* Pre-rendered static radial ambient blooms — animated ONLY via GPU transform & opacity */
+      .ambient-bloom {
+        position: absolute;
+        inset: -120px;
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .bloom-warm-orb {
+        background: radial-gradient(
+          540px 540px at 50% 44%,
+          rgba(232, 186, 128, 0.17) 0%,
+          rgba(130, 102, 224, 0.06) 44%,
+          rgba(7, 8, 11, 0) 74%
+        );
+      }
+      .bloom-midnight {
+        background:
+          radial-gradient(
+            940px 640px at 32% 48%,
+            rgba(72, 122, 255, 0.17) 0%,
+            rgba(128, 94, 248, 0.07) 44%,
+            rgba(7, 8, 11, 0) 72%
+          ),
+          radial-gradient(
+            700px 560px at 74% 56%,
+            rgba(82, 184, 238, 0.09) 0%,
+            rgba(7, 8, 11, 0) 70%
+          );
+      }
+      .bloom-endcard {
+        background:
+          radial-gradient(
+            520px 380px at 46% 45%,
+            rgba(86, 196, 255, 0.16) 0%,
+            rgba(7, 8, 11, 0) 70%
+          ),
+          radial-gradient(
+            520px 380px at 55% 47%,
+            rgba(232, 180, 116, 0.12) 0%,
+            rgba(7, 8, 11, 0) 70%
+          );
+      }
+
+      /* Masked kinetic typography wrapper */
+      .mask-line {
+        overflow: hidden;
+        display: inline-block;
+        vertical-align: bottom;
+      }
+      .mask-inner {
+        display: inline-block;
+        will-change: transform, opacity;
+      }
+
+      /* Editorial top obsidian margin band (y: 0..124px — strictly clear of framed UI) */
+      .editorial-header {
+        position: absolute;
+        top: 0;
+        left: 272px;
+        width: 1376px;
+        height: 118px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding-bottom: 22px;
+        z-index: 45;
+        pointer-events: none;
+      }
+
+      .header-group {
+        position: absolute;
+        left: 296px;
+        top: 0;
+        width: 1328px;
+        height: 108px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        z-index: 45;
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .mono-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+      }
+
+      .signal-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #8fb8ff;
+      }
+
+      .editorial-headline {
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: -0.032em;
+        color: var(--text-primary);
+        line-height: 1.15;
+      }
+
+      /* Floating parallax hairline spec pills (sit strictly in clean side/bottom margins) */
+      .spec-pill {
+        position: absolute;
+        z-index: 50;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: rgba(14, 18, 28, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        color: #dce4f2;
+        opacity: 0;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+
+      .pill-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #7cd4ff;
+      }
+
+      #pill-voices {
+        left: 296px;
+        bottom: 26px;
+      }
+      #pill-artwork {
+        right: 296px;
+        bottom: 26px;
+      }
+      #pill-library {
+        left: 296px;
+        bottom: 26px;
+      }
+
+      /* Shot 1: Cold Open (Orb Awakening) */
+      #scene-1 {
+        position: absolute;
+        inset: 0;
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+
+      .splash-rig {
+        position: relative;
+        width: 448px;
+        height: 490px;
+        border-radius: 26px;
+        overflow: hidden;
+        background: #0a0c11;
+        border: 1px solid var(--border-whisper);
+        box-shadow:
+          0 48px 120px rgba(0, 0, 0, 0.82),
+          0 12px 32px rgba(0, 0, 0, 0.56);
+        margin-bottom: 52px;
+        will-change: transform, opacity;
+      }
+
+      .splash-rig video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .cold-caption-wrap {
+        overflow: hidden;
+        padding: 4px 12px;
+      }
+
+      .cold-open-caption {
+        font-size: 40px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        color: var(--text-primary);
+        text-align: center;
+        will-change: transform, opacity;
+      }
+
+      /* 3D Perspective Virtual Camera Rig (Shots 2–5: 0:04.0–0:31.6) */
+      #camera-stage {
+        position: absolute;
+        inset: 0;
+        perspective: 1800px;
+        perspective-origin: 50% 50%;
+        z-index: 20;
+        pointer-events: none;
+      }
+
+      #app-rig {
+        position: absolute;
+        left: 296px;
+        top: 142px;
+        width: 1328px;
+        height: 830px;
+        transform-style: preserve-3d;
+        transform-origin: 50% 50%;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      /* Static layered titanium shadow plate (no animated box-shadow spread!) */
+      .app-bezel {
+        position: relative;
+        width: 1328px;
+        height: 830px;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #090b10;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        box-shadow:
+          0 54px 136px rgba(0, 0, 0, 0.84),
+          0 18px 44px rgba(0, 0, 0, 0.58);
+      }
+
+      .app-bezel video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      /* Gliding specular titanium rim sheen across bezel top edge (GPU transform only) */
+      .bezel-sheen-clip {
+        position: absolute;
+        inset: 0;
+        border-radius: 20px;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 30;
+      }
+
+      .bezel-sheen {
+        position: absolute;
+        top: -2px;
+        left: -460px;
+        width: 440px;
+        height: 4px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(220, 236, 255, 0.58) 50%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .bezel-glass-sweep {
+        position: absolute;
+        top: -120px;
+        left: -520px;
+        width: 420px;
+        height: 1120px;
+        background: linear-gradient(
+          108deg,
+          rgba(255, 255, 255, 0) 20%,
+          rgba(255, 255, 255, 0.048) 50%,
+          rgba(255, 255, 255, 0) 80%
+        );
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      /* SHOT 6: Apple Keynote-Style Dark Titanium Obsidian Bento Spec Grid (0:31.0–0:36.5) */
+      #scene-6 {
+        position: absolute;
+        inset: 0;
+        z-index: 35;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+
+      .bento-eyebrow {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 34px;
+        opacity: 0;
+      }
+
+      .bento-grid {
+        width: 1440px;
+        display: grid;
+        grid-template-columns: 1.18fr 1fr 1fr;
+        grid-template-rows: 268px 206px;
+        gap: 20px;
+      }
+
+      .bento-tile {
+        position: relative;
+        overflow: hidden;
+        border-radius: 24px;
+        padding: 40px 44px;
+        background: linear-gradient(155deg, #121722 0%, #0b0e15 100%);
+        border: 1px solid var(--border-tile);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .bento-tile-large {
+        grid-row: 1 / span 2;
+        background: linear-gradient(155deg, #141b2a 0%, #0c1018 100%);
+      }
+
+      .bento-tile-wide {
+        grid-column: 2 / span 2;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      /* Moving border highlight sweep inside Bento tiles (GPU transform only) */
+      .tile-sheen {
+        position: absolute;
+        top: 0;
+        left: -320px;
+        width: 300px;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(164, 210, 255, 0.55) 50%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .bento-kicker {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8fa6c9;
+      }
+
+      .bento-metric-lg {
+        font-size: 112px;
+        font-weight: 700;
+        letter-spacing: -0.045em;
+        line-height: 0.98;
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bento-metric {
+        font-size: 76px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bento-label {
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        color: var(--text-secondary);
+        line-height: 1.25;
+      }
+
+      .bento-sub-pill {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(124, 212, 255, 0.08);
+        border: 1px solid rgba(124, 212, 255, 0.24);
+        font-family: var(--font-mono);
+        font-size: 14px;
+        letter-spacing: 0.06em;
+        color: #b7e2ff;
+      }
+
+      .bento-stack-line {
+        font-size: 32px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: var(--text-primary);
+      }
+
+      .bento-mit-badge {
+        padding: 12px 22px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-family: var(--font-mono);
+        font-size: 16px;
+        letter-spacing: 0.1em;
+        color: #e6edf7;
+        white-space: nowrap;
+      }
+
+      /* SHOT 7: Flagship Convergence End Card (0:36.0–0:40.0) */
+      #scene-7 {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+
+      .endcard-core {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        margin-bottom: 34px;
+      }
+
+      .endcard-emblem {
+        width: 118px;
+        height: 118px;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .endcard-wordmark {
+        font-size: 76px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        color: var(--text-primary);
+        will-change: transform, opacity;
+      }
+
+      .endcard-sub {
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.015em;
+        color: var(--text-secondary);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .endcard-roadmap {
+        position: absolute;
+        bottom: 84px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-fps="60">
+      <!-- Pre-rendered ambient radial blooms (GPU transform & opacity only) -->
+      <div id="bloom-orb" class="ambient-bloom bloom-warm-orb" data-layout-allow-overflow></div>
+      <div id="bloom-stage" class="ambient-bloom bloom-midnight" data-layout-allow-overflow></div>
+      <div id="bloom-end" class="ambient-bloom bloom-endcard" data-layout-allow-overflow></div>
+
+      <!-- SHOT 1: 0:00–0:04.5 — Cold Open (Orb Awakening) -->
+      <section id="scene-1">
+        <div id="splash-rig" class="splash-rig">
+          <video
+            id="vid-splash"
+            src="assets/clips/splash-orb.mp4"
+            muted
+            playsinline
+            data-start="0"
+            data-duration="4.6"
+            data-media-start="0"
+            data-layout-allow-overflow
+          ></video>
+        </div>
+        <div class="cold-caption-wrap">
+          <h1 id="cold-caption" class="cold-open-caption">Your library. On air.</h1>
+        </div>
+      </section>
+
+      <!-- Editorial Masked Top Headers (Shots 2–5: clean obsidian top margin, zero UI collision) -->
+      <div id="hdr-2" class="header-group">
+        <div class="mono-eyebrow" data-layout-ignore>
+          <span class="signal-dot"></span>
+          <span data-layout-ignore>SFM · LOCAL RADIO</span>
+        </div>
+      </div>
+
+      <div id="hdr-3" class="header-group">
+        <div class="mono-eyebrow" data-layout-ignore>
+          <span class="signal-dot"></span>
+          <span data-layout-ignore>HOST VOICE &amp; AI</span>
+        </div>
+        <div class="editorial-headline">
+          <span class="mask-line"><span id="txt-hdr-3" class="mask-inner">Local AI host. 22 voices—or bring your own.</span></span>
+        </div>
+      </div>
+
+      <div id="hdr-4" class="header-group">
+        <div class="mono-eyebrow" data-layout-ignore>
+          <span class="signal-dot"></span>
+          <span data-layout-ignore>LIVING COVERS</span>
+        </div>
+        <div class="editorial-headline">
+          <span class="mask-line"><span id="txt-hdr-4" class="mask-inner">Animated artwork. Cached offline.</span></span>
+        </div>
+      </div>
+
+      <div id="hdr-5" class="header-group">
+        <div class="mono-eyebrow" data-layout-ignore>
+          <span class="signal-dot"></span>
+          <span data-layout-ignore>FULL LIBRARY</span>
+        </div>
+        <div class="editorial-headline">
+          <span class="mask-line"><span id="txt-hdr-5" class="mask-inner">Full library control. Music-only mode included.</span></span>
+        </div>
+      </div>
+
+      <!-- Floating Parallax Hairline Spec Pills (clean obsidian bottom margin) -->
+      <div id="pill-voices" class="spec-pill" data-layout-ignore>
+        <span class="pill-dot"></span>
+        <span data-layout-ignore>22 Local Voices · Kokoro-82M &amp; Pocket TTS · .wav / .safetensors / .zip</span>
+      </div>
+      <div id="pill-artwork" class="spec-pill" data-layout-ignore>
+        <span class="pill-dot"></span>
+        <span data-layout-ignore>1080×1080 · H.264 · Local Cache · Read-Only Music Folders</span>
+      </div>
+      <div id="pill-library" class="spec-pill" data-layout-ignore>
+        <span class="pill-dot"></span>
+        <span data-layout-ignore>Albums &amp; Tracks · Mini-Player Dock · Music-Only Ready</span>
+      </div>
+
+      <!-- 3D Perspective Virtual Camera Rig (Shots 2–5: 0:04.0–0:31.6) -->
+      <div id="camera-stage">
+        <div id="app-rig">
+          <div class="app-bezel">
+            <!-- All 5 clips are strict All-Intra CFR 60fps; generous overlap windows, zero source run-out -->
+            <video
+              id="vid-hero"
+              src="assets/clips/hero-dj-stage.mp4"
+              muted
+              playsinline
+              data-start="3.85"
+              data-duration="8.4"
+              data-media-start="0"
+              data-layout-allow-overflow
+            ></video>
+            <video
+              id="vid-voices"
+              src="assets/clips/voice-settings.mp4"
+              muted
+              playsinline
+              data-start="11.35"
+              data-duration="7.2"
+              data-media-start="0"
+              data-layout-allow-overflow
+            ></video>
+            <video
+              id="vid-artwork"
+              src="assets/clips/animated-artwork.mp4"
+              muted
+              playsinline
+              data-start="17.85"
+              data-duration="6.85"
+              data-media-start="0.15"
+              data-layout-allow-overflow
+            ></video>
+            <video
+              id="vid-library"
+              src="assets/clips/library-views.mp4"
+              muted
+              playsinline
+              data-start="23.85"
+              data-duration="7.85"
+              data-media-start="0.35"
+              data-layout-allow-overflow
+            ></video>
+
+            <!-- Specular titanium rim sheen + glass reflection sweep -->
+            <div class="bezel-sheen-clip" data-layout-allow-overflow>
+              <div id="rim-sheen" class="bezel-sheen" data-layout-allow-overflow></div>
+              <div id="glass-sweep" class="bezel-glass-sweep" data-layout-allow-overflow></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHOT 6: 0:31.0–0:36.5 — Apple Keynote Obsidian Bento Spec Grid -->
+      <section id="scene-6" data-hold>
+        <div id="bento-eyebrow" class="bento-eyebrow" data-layout-ignore>
+          LOCAL-FIRST ARCHITECTURE · VERIFIED RECEIPTS
+        </div>
+        <div id="bento-grid" class="bento-grid" data-hold>
+          <article id="tile-1" class="bento-tile bento-tile-large">
+            <div id="sheen-1" class="tile-sheen" data-layout-allow-overflow></div>
+            <div class="bento-kicker" data-layout-ignore>EPHEMERAL CURATOR ENGINE</div>
+            <div>
+              <div class="bento-metric-lg">0 MB</div>
+              <div class="bento-label" style="margin-top: 14px">Idle LLM VRAM</div>
+            </div>
+            <div class="bento-sub-pill" data-layout-ignore>Ephemeral Vulkan / CUDA</div>
+          </article>
+
+          <article id="tile-2" class="bento-tile">
+            <div id="sheen-2" class="tile-sheen" data-layout-allow-overflow></div>
+            <div class="bento-kicker" data-layout-ignore>ZERO BLOB PACKAGING</div>
+            <div>
+              <div class="bento-metric">0</div>
+              <div class="bento-label" style="margin-top: 10px">Bundled Models or Telemetry</div>
+            </div>
+          </article>
+
+          <article id="tile-3" class="bento-tile">
+            <div id="sheen-3" class="tile-sheen" data-layout-allow-overflow></div>
+            <div class="bento-kicker" data-layout-ignore>STRICT PATH CONTAINMENT</div>
+            <div>
+              <div class="bento-metric">100%</div>
+              <div class="bento-label" style="margin-top: 10px">Read-Only Music Library</div>
+            </div>
+          </article>
+
+          <article id="tile-4" class="bento-tile bento-tile-wide">
+            <div id="sheen-4" class="tile-sheen" data-layout-allow-overflow></div>
+            <div>
+              <div class="bento-kicker" style="margin-bottom: 10px" data-layout-ignore>
+                MODULAR LOCAL STACK
+              </div>
+              <div class="bento-stack-line">BYO .gguf · Kokoro · Pocket TTS</div>
+            </div>
+            <div class="bento-mit-badge" data-layout-ignore>MIT Open Source</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SHOT 7: 0:36.0–0:40.0 — Flagship Convergence End Card -->
+      <section id="scene-7" data-hold>
+        <div class="endcard-core" data-hold>
+          <img
+            id="end-emblem"
+            class="endcard-emblem"
+            src="assets/brand/icon.svg"
+            alt="SFM Emblem"
+          />
+          <div class="mask-line">
+            <div id="end-wordmark" class="endcard-wordmark">SFM</div>
+          </div>
+          <div id="end-sub" class="endcard-sub">v1.0.0 · Windows</div>
+        </div>
+        <div id="end-roadmap" class="endcard-roadmap" data-layout-ignore>
+          Built in Electron as v1. Native Rust overhaul next.
+        </div>
+      </section>
+
+      <!-- AUDIO: -14 LUFS 112 BPM Noctis Soundtrack with Smooth Swells (or custom soundtrack.mp3) -->
+      <audio
+        id="bg-music"
+        src="assets/audio/bed-active.wav"
+        data-start="0"
+        data-duration="40"
+        data-track-index="10"
+        data-volume="0.88"
+        data-fade-in="0.25"
+        data-fade-out="1.2"
+      ></audio>
+      <audio
+        id="sfx-hero"
+        src="assets/sfx/impactSoft_medium_001.ogg"
+        data-start="4.02"
+        data-duration="0.19"
+        data-track-index="11"
+        data-volume="0.20"
+      ></audio>
+      <audio
+        id="sfx-bento"
+        src="assets/sfx/drop_001.ogg"
+        data-start="31.15"
+        data-duration="0.11"
+        data-track-index="12"
+        data-volume="0.18"
+      ></audio>
+      <audio
+        id="sfx-end"
+        src="assets/sfx/impactBell_heavy_000.ogg"
+        data-start="36.05"
+        data-duration="1.48"
+        data-track-index="13"
+        data-volume="0.24"
+      ></audio>
+    </div>
+
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Exact 40.00s master duration (2400 frames @ 60fps)
+      tl.set('#root', { opacity: 1 }, 0);
+      tl.to('#root', { opacity: 1, duration: 0.01 }, 39.99);
+
+      // -----------------------------------------------------------------
+      // SHOT 1: 0:00.0–0:04.5 — Cold Open (Orb Awakening)
+      // Starts visibly emerged at t=0 (zero frame-0 flash, smooth organic rise)
+      // -----------------------------------------------------------------
+      tl.fromTo(
+        '#bloom-orb',
+        { opacity: 0.48, scale: 0.96 },
+        { opacity: 1.0, scale: 1.05, duration: 3.9, ease: 'power2.out' },
+        0,
+      );
+      tl.fromTo(
+        '#splash-rig',
+        { opacity: 0.65, scale: 0.965, y: 12 },
+        { opacity: 1.0, scale: 1.0, y: 0, duration: 1.2, ease: 'power4.out' },
+        0,
+      );
+      tl.to('#splash-rig', { scale: 1.045, duration: 2.75, ease: 'none' }, 1.2);
+      tl.fromTo(
+        '#cold-caption',
+        { yPercent: 112, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.95, ease: 'power4.out' },
+        0.95,
+      );
+
+      // Velocity-matched clean relay exit (3.85s -> 4.30s; incoming glides up from 4.10s)
+      tl.to(
+        '#splash-rig',
+        { scale: 1.15, y: -24, opacity: 0, duration: 0.44, ease: 'power2.in' },
+        3.85,
+      );
+      tl.to(
+        '#cold-caption',
+        { yPercent: -105, opacity: 0, duration: 0.4, ease: 'power2.in' },
+        3.82,
+      );
+      tl.to('#bloom-orb', { opacity: 0, duration: 0.55, ease: 'power2.inOut' }, 3.88);
+
+      // -----------------------------------------------------------------
+      // SHOT 2: 0:04.0–0:11.5 — Seamless Scale-Through into Hero Stage
+      // -----------------------------------------------------------------
+      tl.fromTo(
+        '#bloom-stage',
+        { opacity: 0, scale: 0.95 },
+        { opacity: 1, scale: 1.0, duration: 1.05, ease: 'power3.out' },
+        4.05,
+      );
+      tl.set('#vid-hero', { opacity: 1 }, 3.85);
+      tl.set('#vid-voices', { opacity: 0 }, 3.85);
+      tl.set('#vid-artwork', { opacity: 0 }, 3.85);
+      tl.set('#vid-library', { opacity: 0 }, 3.85);
+
+      // App rig glides up from rotateX(6deg) scale(0.93) into crisp flat hero alignment
+      tl.fromTo(
+        '#app-rig',
+        { opacity: 0, scale: 0.93, y: 40, rotateX: 6, rotateY: 0, x: 0 },
+        { opacity: 1, scale: 1.0, y: 0, rotateX: 0, rotateY: 0, x: 0, duration: 1.1, ease: 'power4.out' },
+        4.08,
+      );
+      // Gentle living drift across Hero Stage
+      tl.to('#app-rig', { scale: 1.02, duration: 5.75, ease: 'none' }, 5.2);
+
+      // Specular titanium bezel light sweep across Shot 2 (non-overlapping opacity envelope)
+      tl.fromTo('#rim-sheen', { x: 0 }, { x: 1850, duration: 1.65, ease: 'power2.inOut' }, 4.6);
+      tl.fromTo('#rim-sheen', { opacity: 0 }, { opacity: 0.9, duration: 0.5, ease: 'power2.out' }, 4.6);
+      tl.to('#rim-sheen', { opacity: 0, duration: 0.5, ease: 'power2.in' }, 5.75);
+      tl.fromTo('#glass-sweep', { x: 0 }, { x: 1960, duration: 1.85, ease: 'power2.inOut' }, 4.5);
+      tl.fromTo('#glass-sweep', { opacity: 0 }, { opacity: 1, duration: 0.55, ease: 'power2.out' }, 4.5);
+      tl.to('#glass-sweep', { opacity: 0, duration: 0.55, ease: 'power2.in' }, 5.8);
+
+      // Top-left mono eyebrow: SFM · LOCAL RADIO
+      tl.fromTo(
+        '#hdr-2',
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.75, ease: 'power4.out' },
+        4.4,
+      );
+      tl.to('#hdr-2', { opacity: 0, y: -8, duration: 0.5, ease: 'power3.inOut' }, 10.82);
+
+      // -----------------------------------------------------------------
+      // SHOT 3: 0:11.0–0:18.5 — Continuous Camera Push into Host Voices
+      // -----------------------------------------------------------------
+      // Smooth continuous camera push + tilt (rotateY -5deg, scale 1.045, zero header collision)
+      tl.to(
+        '#app-rig',
+        { scale: 1.045, rotateY: -5.2, rotateX: 1.4, x: -32, y: 6, duration: 1.45, ease: 'power3.inOut' },
+        11.0,
+      );
+      tl.to('#app-rig', { scale: 1.058, rotateY: -4.0, duration: 5.4, ease: 'none' }, 12.48);
+
+      // Seamless 0.65s match-dissolve on the exact same Midnight Telemetry stage while Settings slides open
+      tl.to('#vid-hero', { opacity: 0, duration: 0.65, ease: 'power2.inOut' }, 11.45);
+      tl.to('#vid-voices', { opacity: 1, duration: 0.65, ease: 'power2.inOut' }, 11.45);
+
+      // Header 3 + parallax floating pill
+      tl.fromTo('#hdr-3', { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power3.out' }, 11.1);
+      tl.fromTo(
+        '#txt-hdr-3',
+        { yPercent: 112 },
+        { yPercent: 0, duration: 0.85, ease: 'power4.out' },
+        11.15,
+      );
+      tl.fromTo(
+        '#pill-voices',
+        { opacity: 0, y: 16, x: -16 },
+        { opacity: 1, y: 0, x: 0, duration: 0.85, ease: 'power4.out' },
+        11.65,
+      );
+      tl.to('#pill-voices', { x: 24, duration: 6.1, ease: 'none' }, 12.52);
+
+      // Velocity-matched exit of Shot 3 labels (overlapping Shot 4)
+      tl.to('#hdr-3', { opacity: 0, y: -8, duration: 0.5, ease: 'power3.inOut' }, 17.82);
+      tl.to('#pill-voices', { opacity: 0, y: 10, duration: 0.48, ease: 'power3.inOut' }, 17.8);
+
+      // -----------------------------------------------------------------
+      // SHOT 4: 0:18.0–0:24.5 — Match-Cut Focus on Animated Artwork
+      // -----------------------------------------------------------------
+      // Unwind tilt smoothly back to centered showcase framing
+      tl.to(
+        '#app-rig',
+        { scale: 1.0, rotateY: 0, rotateX: 1.1, x: 0, y: 0, duration: 1.35, ease: 'power3.inOut' },
+        17.95,
+      );
+      tl.to('#app-rig', { scale: 1.024, rotateX: 0, duration: 4.6, ease: 'none' }, 19.32);
+
+      // Overlapping 0.62s cross-dissolve into Animated Artwork modal
+      tl.to('#vid-voices', { opacity: 0, duration: 0.62, ease: 'power2.inOut' }, 17.92);
+      tl.to('#vid-artwork', { opacity: 1, duration: 0.62, ease: 'power2.inOut' }, 17.92);
+
+      // Subtle bezel specular sweep spotlighting resolution & H.264 spec badges
+      tl.fromTo('#rim-sheen', { x: 0 }, { x: 1850, duration: 1.5, ease: 'power2.inOut', immediateRender: false }, 18.75);
+      tl.fromTo('#rim-sheen', { opacity: 0 }, { opacity: 0.88, duration: 0.45, ease: 'power2.out', immediateRender: false }, 18.75);
+      tl.to('#rim-sheen', { opacity: 0, duration: 0.45, ease: 'power2.in' }, 19.8);
+
+      tl.fromTo('#hdr-4', { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power3.out' }, 18.05);
+      tl.fromTo(
+        '#txt-hdr-4',
+        { yPercent: 112 },
+        { yPercent: 0, duration: 0.85, ease: 'power4.out' },
+        18.1,
+      );
+      tl.fromTo(
+        '#pill-artwork',
+        { opacity: 0, y: 16, x: 16 },
+        { opacity: 1, y: 0, x: 0, duration: 0.85, ease: 'power4.out' },
+        18.55,
+      );
+      tl.to('#pill-artwork', { x: -24, duration: 5.1, ease: 'none' }, 19.42);
+
+      tl.to('#hdr-4', { opacity: 0, y: -8, duration: 0.5, ease: 'power3.inOut' }, 23.82);
+      tl.to('#pill-artwork', { opacity: 0, y: 10, duration: 0.48, ease: 'power3.inOut' }, 23.8);
+
+      // -----------------------------------------------------------------
+      // SHOT 5: 0:24.0–0:31.5 — Editorial 3/4 Crane Glide (Albums -> Tracks)
+      // -----------------------------------------------------------------
+      tl.to(
+        '#app-rig',
+        { scale: 0.99, rotateY: 6.2, rotateX: 2.2, x: 22, y: 2, duration: 1.4, ease: 'power3.inOut' },
+        23.95,
+      );
+      tl.to(
+        '#app-rig',
+        { scale: 1.015, rotateY: 0, rotateX: 0, x: 0, y: 0, duration: 2.1, ease: 'power3.inOut' },
+        27.6,
+      );
+      tl.to('#app-rig', { scale: 1.026, duration: 1.05, ease: 'none' }, 29.72);
+
+      // Overlapping 0.62s cross-dissolve into Library Views
+      tl.to('#vid-artwork', { opacity: 0, duration: 0.62, ease: 'power2.inOut' }, 23.95);
+      tl.to('#vid-library', { opacity: 1, duration: 0.62, ease: 'power2.inOut' }, 23.95);
+
+      tl.fromTo('#hdr-5', { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power3.out' }, 24.05);
+      tl.fromTo(
+        '#txt-hdr-5',
+        { yPercent: 112 },
+        { yPercent: 0, duration: 0.85, ease: 'power4.out' },
+        24.1,
+      );
+      tl.fromTo(
+        '#pill-library',
+        { opacity: 0, y: 16, x: -16 },
+        { opacity: 1, y: 0, x: 0, duration: 0.85, ease: 'power4.out' },
+        24.55,
+      );
+      tl.to('#pill-library', { x: 26, duration: 5.9, ease: 'none' }, 25.42);
+
+      // Clean staggered relay into Bento Grid (app recedes 30.80->31.32; Bento rises 31.18->32.0)
+      tl.to('#hdr-5', { opacity: 0, y: -10, duration: 0.44, ease: 'power2.in' }, 30.78);
+      tl.to('#pill-library', { opacity: 0, y: 12, duration: 0.42, ease: 'power2.in' }, 30.78);
+      tl.to(
+        '#app-rig',
+        { scale: 0.87, rotateX: -4.5, y: -22, opacity: 0, duration: 0.52, ease: 'power2.in' },
+        30.8,
+      );
+      tl.to('#bloom-stage', { opacity: 0.28, duration: 0.75, ease: 'power2.inOut' }, 30.85);
+
+      // -----------------------------------------------------------------
+      // SHOT 6: 0:31.2–0:36.2 — Apple Keynote Obsidian Bento Spec Grid
+      // -----------------------------------------------------------------
+      tl.fromTo('#scene-6', { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power3.out' }, 31.18);
+      tl.fromTo(
+        '#bento-eyebrow',
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.62, ease: 'power4.out' },
+        31.22,
+      );
+      // Staggered 90ms Bento tile entrances
+      tl.fromTo(
+        '#tile-1',
+        { opacity: 0, y: 34, scale: 0.965 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power4.out' },
+        31.28,
+      );
+      tl.fromTo(
+        '#tile-2',
+        { opacity: 0, y: 34, scale: 0.965 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power4.out' },
+        31.37,
+      );
+      tl.fromTo(
+        '#tile-3',
+        { opacity: 0, y: 34, scale: 0.965 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power4.out' },
+        31.46,
+      );
+      tl.fromTo(
+        '#tile-4',
+        { opacity: 0, y: 34, scale: 0.965 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power4.out' },
+        31.55,
+      );
+
+      // Clean non-overlapping border highlight sweeps across Bento tiles
+      tl.fromTo('#sheen-1', { x: 0 }, { x: 960, duration: 1.5, ease: 'power2.inOut' }, 32.15);
+      tl.fromTo('#sheen-1', { opacity: 0 }, { opacity: 0.9, duration: 0.45, ease: 'power2.out' }, 32.15);
+      tl.to('#sheen-1', { opacity: 0, duration: 0.45, ease: 'power2.in' }, 33.2);
+
+      tl.fromTo('#sheen-2', { x: 0 }, { x: 840, duration: 1.35, ease: 'power2.inOut' }, 32.4);
+      tl.fromTo('#sheen-2', { opacity: 0 }, { opacity: 0.85, duration: 0.4, ease: 'power2.out' }, 32.4);
+      tl.to('#sheen-2', { opacity: 0, duration: 0.4, ease: 'power2.in' }, 33.35);
+
+      tl.fromTo('#sheen-3', { x: 0 }, { x: 840, duration: 1.35, ease: 'power2.inOut' }, 32.65);
+      tl.fromTo('#sheen-3', { opacity: 0 }, { opacity: 0.85, duration: 0.4, ease: 'power2.out' }, 32.65);
+      tl.to('#sheen-3', { opacity: 0, duration: 0.4, ease: 'power2.in' }, 33.6);
+
+      tl.fromTo('#sheen-4', { x: 0 }, { x: 1320, duration: 1.55, ease: 'power2.inOut' }, 32.9);
+      tl.fromTo('#sheen-4', { opacity: 0 }, { opacity: 0.9, duration: 0.45, ease: 'power2.out' }, 32.9);
+      tl.to('#sheen-4', { opacity: 0, duration: 0.45, ease: 'power2.in' }, 34.0);
+
+      // Clean relay contraction of Bento Grid toward center (35.75->36.22; End Card rises 36.12->37.5)
+      tl.to(
+        '#scene-6',
+        { scale: 0.92, opacity: 0, duration: 0.46, ease: 'power2.in' },
+        35.75,
+      );
+      tl.to('#bloom-stage', { opacity: 0, duration: 0.5, ease: 'power2.inOut' }, 35.75);
+
+      // -----------------------------------------------------------------
+      // SHOT 7: 0:36.1–0:40.0 — Flagship Convergence End Card (2.3s final hold)
+      // -----------------------------------------------------------------
+      tl.fromTo('#scene-7', { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power3.out' }, 36.1);
+      tl.fromTo(
+        '#bloom-end',
+        { opacity: 0, scale: 0.9 },
+        { opacity: 1, scale: 1.04, duration: 1.5, ease: 'power3.out' },
+        36.1,
+      );
+      tl.fromTo(
+        '#end-emblem',
+        { opacity: 0, scale: 0.86, y: 16 },
+        { opacity: 1, scale: 1.0, y: 0, duration: 0.88, ease: 'power4.out' },
+        36.15,
+      );
+      tl.fromTo(
+        '#end-wordmark',
+        { yPercent: 112, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.82, ease: 'power4.out' },
+        36.32,
+      );
+      tl.fromTo(
+        '#end-sub',
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.76, ease: 'power4.out' },
+        36.52,
+      );
+      tl.fromTo(
+        '#end-roadmap',
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.72, ease: 'power4.out' },
+        36.82,
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines['root'] = tl;
+    </script>
+  </body>
+</html>

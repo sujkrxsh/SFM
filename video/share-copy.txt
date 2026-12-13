@@ -1,0 +1,1 @@
+Introducing SFM v1.0.0 — a local-first AI radio station and lossless music player for your own library. 0 MB idle LLM VRAM, 22 on-demand local voices (or your own), offline animated artwork, and zero telemetry. Built in Electron for v1; native Rust overhaul next.

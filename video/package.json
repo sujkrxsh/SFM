@@ -1,0 +1,21 @@
+{
+  "name": "sfm-launch-video",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Brag + Hyperframes launch video studio for SFM v1.0.0",
+  "scripts": {
+    "prepare": "node scripts/prepare-captures.mjs",
+    "soundtrack": "node scripts/build-soundtrack.mjs",
+    "render": "node scripts/render-launch-video.mjs",
+    "render:landscape": "node scripts/render-launch-video.mjs --only landscape",
+    "render:vertical": "node scripts/render-launch-video.mjs --only vertical",
+    "check:flicker": "node scripts/check-flicker.mjs ../docs/assets/sfm-launch-v1.mp4 out/sfm-launch-v1-vertical.mp4",
+    "qa": "node scripts/export-qa-frames.mjs",
+    "check": "npx hyperframes check composition"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "hyperframes": "^0.10.41"
+  }
+}

@@ -490,7 +490,8 @@ export function registerIpcHandlers(deps: {
     const parsed = ArtworkSearchApplePayloadSchema.safeParse(rawPayload ?? {});
     if (!parsed.success) return fail('INVALID_PAYLOAD', 'Invalid Apple Music search payload.');
     if (
-      process.env.SFM_SMOKE_MODE === 'readme-screenshots' &&
+      (process.env.SFM_SMOKE_MODE === 'readme-screenshots' ||
+        process.env.SFM_SMOKE_MODE === 'video-captures') &&
       Boolean(process.env.SFM_USER_DATA_DIR)
     ) {
       const tracks = db.getAllAvailableTracks();
@@ -688,10 +689,12 @@ export function registerIpcHandlers(deps: {
     const parsed = DirectorGenerateBankPayloadSchema.safeParse(rawPayload ?? {});
     if (!parsed.success) return fail('INVALID_PAYLOAD', 'Invalid block bank generation payload.');
     if (
-      process.env.SFM_SMOKE_MODE === 'readme-screenshots' &&
+      (process.env.SFM_SMOKE_MODE === 'readme-screenshots' ||
+        process.env.SFM_SMOKE_MODE === 'video-captures') &&
       Boolean(process.env.SFM_USER_DATA_DIR)
     ) {
-      await new Promise((r) => setTimeout(r, 1100));
+      const holdMs = process.env.SFM_SMOKE_MODE === 'video-captures' ? 5400 : 1100;
+      await new Promise((r) => setTimeout(r, holdMs));
     }
     const prefs = loadUserPreferences(db);
     const summary = await director.generateBlockBank({

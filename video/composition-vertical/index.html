@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SFM v1.0.0 — Flagship Launch Film (9:16 Vertical)</title>
+    <style>
+      @font-face {
+        font-family: 'Montserrat';
+        src: url('assets/fonts/montserrat-latin-400-normal.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Montserrat';
+        src: url('assets/fonts/montserrat-latin-500-normal.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Montserrat';
+        src: url('assets/fonts/montserrat-latin-600-normal.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Montserrat';
+        src: url('assets/fonts/montserrat-latin-700-normal.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: block;
+      }
+
+      :root {
+        --bg-obsidian: #07080b;
+        --border-whisper: rgba(255, 255, 255, 0.12);
+        --text-primary: #f5f7fa;
+        --text-secondary: #bcc6d6;
+        --text-muted: #93a0b5;
+        --font-display: 'Montserrat', sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg-obsidian);
+        color: var(--text-primary);
+        font-family: var(--font-display);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: radial-gradient(120% 80% at 50% 42%, #0f131d 0%, #07080b 74%);
+      }
+
+      .ambient-bloom {
+        position: absolute;
+        inset: -80px;
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .bloom-warm {
+        background: radial-gradient(
+          480px 480px at 50% 45%,
+          rgba(232, 186, 128, 0.16) 0%,
+          rgba(7, 8, 11, 0) 74%
+        );
+      }
+      .bloom-stage {
+        background: radial-gradient(
+          740px 560px at 50% 49%,
+          rgba(72, 122, 255, 0.17) 0%,
+          rgba(128, 94, 248, 0.07) 45%,
+          rgba(7, 8, 11, 0) 74%
+        );
+      }
+      .bloom-end {
+        background:
+          radial-gradient(440px 360px at 45% 46%, rgba(86, 196, 255, 0.16) 0%, rgba(7, 8, 11, 0) 72%),
+          radial-gradient(440px 360px at 56% 48%, rgba(232, 180, 116, 0.12) 0%, rgba(7, 8, 11, 0) 72%);
+      }
+
+      .mask-line {
+        overflow: hidden;
+        display: inline-block;
+      }
+      .mask-inner {
+        display: inline-block;
+        will-change: transform, opacity;
+      }
+
+      /* Strictly inside TikTok / Reels safe band (left >= 120, right >= 160, y: 290..540) */
+      .v-header {
+        position: absolute;
+        top: 300px;
+        left: 120px;
+        right: 160px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        z-index: 45;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .v-mono {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+      }
+
+      .v-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #8fb8ff;
+      }
+
+      .v-title {
+        font-size: 44px;
+        font-weight: 700;
+        letter-spacing: -0.032em;
+        line-height: 1.14;
+        color: var(--text-primary);
+      }
+
+      .v-pill {
+        position: absolute;
+        left: 120px;
+        top: 1290px;
+        z-index: 45;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 20px;
+        border-radius: 999px;
+        background: rgba(14, 18, 28, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-family: var(--font-mono);
+        font-size: 15px;
+        letter-spacing: 0.06em;
+        color: #dce4f2;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* 3D Perspective Camera Stage for Vertical */
+      #v-camera-stage {
+        position: absolute;
+        inset: 0;
+        perspective: 1800px;
+        z-index: 20;
+        pointer-events: none;
+      }
+
+      #v-rig {
+        position: absolute;
+        left: 60px;
+        top: 630px;
+        width: 960px;
+        height: 600px;
+        transform-style: preserve-3d;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .v-bezel {
+        position: relative;
+        width: 960px;
+        height: 600px;
+        border-radius: 22px;
+        overflow: hidden;
+        background: #0a0c12;
+        border: 1px solid var(--border-whisper);
+        box-shadow: 0 42px 110px rgba(0, 0, 0, 0.82);
+      }
+
+      .v-bezel video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .v-sheen-clip {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 30;
+      }
+
+      .v-sheen {
+        position: absolute;
+        top: -1px;
+        left: -340px;
+        width: 320px;
+        height: 3px;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(220, 236, 255, 0.56), rgba(255, 255, 255, 0));
+        opacity: 0;
+      }
+
+      /* Shot 1: Splash Orb centered */
+      #v-scene-1 {
+        position: absolute;
+        inset: 0;
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-bottom: 110px;
+        pointer-events: none;
+      }
+
+      .v-splash-card {
+        width: 504px;
+        height: 552px;
+        border-radius: 28px;
+        overflow: hidden;
+        background: #0a0c10;
+        border: 1px solid var(--border-whisper);
+        box-shadow: 0 40px 110px rgba(0, 0, 0, 0.8);
+        margin-bottom: 52px;
+        will-change: transform, opacity;
+      }
+
+      .v-splash-card video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .v-cold-caption {
+        font-size: 48px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        color: var(--text-primary);
+        text-align: center;
+      }
+
+      /* Shot 6: Vertical 4-Tile Obsidian Bento Grid inside safe band */
+      #v-scene-6 {
+        position: absolute;
+        inset: 0;
+        z-index: 35;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        padding: 0 156px 100px 120px;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .v-bento-eyebrow {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 24px;
+        opacity: 0;
+      }
+
+      .v-bento-stack {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+
+      .v-tile {
+        border-radius: 22px;
+        padding: 30px 28px;
+        background: linear-gradient(155deg, #121722 0%, #0b0e15 100%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        opacity: 0;
+      }
+
+      .v-tile-wide {
+        grid-column: 1 / span 2;
+      }
+
+      .v-tile-fig {
+        font-size: 68px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .v-tile-lbl {
+        font-size: 26px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        line-height: 1.25;
+      }
+
+      .v-tile-mono {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        letter-spacing: 0.08em;
+        color: #9bc4ee;
+      }
+
+      /* Shot 7: Convergence End Card */
+      #v-scene-7 {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 160px 120px 120px;
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .v-end-emblem {
+        width: 132px;
+        height: 132px;
+        margin-bottom: 26px;
+        opacity: 0;
+      }
+
+      .v-end-wordmark {
+        font-size: 84px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        margin-bottom: 16px;
+      }
+
+      .v-end-sub {
+        font-size: 28px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        line-height: 1.35;
+        margin-bottom: 68px;
+        opacity: 0;
+      }
+
+      .v-end-road {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        letter-spacing: 0.06em;
+        line-height: 1.5;
+        color: var(--text-muted);
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-fps="60">
+      <div id="v-bloom-warm" class="ambient-bloom bloom-warm" data-layout-allow-overflow></div>
+      <div id="v-bloom-stage" class="ambient-bloom bloom-stage" data-layout-allow-overflow></div>
+      <div id="v-bloom-end" class="ambient-bloom bloom-end" data-layout-allow-overflow></div>
+
+      <section id="v-scene-1">
+        <div id="v-splash-card" class="v-splash-card">
+          <video
+            id="v-splash"
+            src="assets/clips/splash-orb.mp4"
+            muted
+            playsinline
+            data-start="0"
+            data-duration="4.6"
+            data-media-start="0"
+            data-layout-allow-overflow
+          ></video>
+        </div>
+        <div class="mask-line">
+          <h1 id="v-cold-caption" class="v-cold-caption">Your library. On air.</h1>
+        </div>
+      </section>
+
+      <div id="vhdr-2" class="v-header">
+        <div class="v-mono" data-layout-ignore><span class="v-dot"></span><span data-layout-ignore>SFM · LOCAL RADIO</span></div>
+        <div class="v-title"><span class="mask-line"><span id="vt-2" class="mask-inner">Your library, on air.</span></span></div>
+      </div>
+      <div id="vhdr-3" class="v-header">
+        <div class="v-mono" data-layout-ignore><span class="v-dot"></span><span data-layout-ignore>HOST VOICE &amp; AI</span></div>
+        <div class="v-title"><span class="mask-line"><span id="vt-3" class="mask-inner">Local AI host.<br />22 voices—or your own.</span></span></div>
+      </div>
+      <div id="vhdr-4" class="v-header">
+        <div class="v-mono" data-layout-ignore><span class="v-dot"></span><span data-layout-ignore>LIVING COVERS</span></div>
+        <div class="v-title"><span class="mask-line"><span id="vt-4" class="mask-inner">Animated artwork.<br />Cached offline.</span></span></div>
+      </div>
+      <div id="vhdr-5" class="v-header">
+        <div class="v-mono" data-layout-ignore><span class="v-dot"></span><span data-layout-ignore>FULL LIBRARY</span></div>
+        <div class="v-title"><span class="mask-line"><span id="vt-5" class="mask-inner">Full library control.<br />Music-only included.</span></span></div>
+      </div>
+
+      <div id="v-pill-3" class="v-pill" data-layout-ignore>22 Local Voices · Kokoro &amp; Pocket TTS</div>
+      <div id="v-pill-4" class="v-pill" data-layout-ignore>1080×1080 · H.264 · Offline Cache</div>
+      <div id="v-pill-5" class="v-pill" data-layout-ignore>Albums &amp; Tracks · Music-Only Ready</div>
+
+      <div id="v-camera-stage">
+        <div id="v-rig">
+          <div class="v-bezel">
+            <video
+              id="v-hero"
+              src="assets/clips/hero-dj-stage.mp4"
+              muted
+              playsinline
+              data-start="3.85"
+              data-duration="8.4"
+              data-media-start="0"
+              data-layout-allow-overflow
+            ></video>
+            <video
+              id="v-voices"
+              src="assets/clips/voice-settings.mp4"
+              muted
+              playsinline
+              data-start="11.35"
+              data-duration="7.2"
+              data-media-start="0"
+              data-layout-allow-overflow
+            ></video>
+            <video
+              id="v-artwork"
+              src="assets/clips/animated-artwork.mp4"
+              muted
+              playsinline
+              data-start="17.85"
+              data-duration="6.85"
+              data-media-start="0.15"
+              data-layout-allow-overflow
+            ></video>
+            <video
+              id="v-library"
+              src="assets/clips/library-views.mp4"
+              muted
+              playsinline
+              data-start="23.85"
+              data-duration="7.85"
+              data-media-start="0.35"
+              data-layout-allow-overflow
+            ></video>
+            <div class="v-sheen-clip" data-layout-allow-overflow>
+              <div id="v-sheen" class="v-sheen" data-layout-allow-overflow></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="v-scene-6" data-hold>
+        <div id="v-bento-eye" class="v-bento-eyebrow" data-layout-ignore>LOCAL-FIRST ARCHITECTURE</div>
+        <div class="v-bento-stack" data-hold>
+          <div id="vt-1" class="v-tile v-tile-wide">
+            <div class="v-tile-fig">0 MB</div>
+            <div class="v-tile-lbl">Idle LLM VRAM</div>
+            <div class="v-tile-mono" data-layout-ignore>Ephemeral Vulkan / CUDA</div>
+          </div>
+          <div id="vt-b2" class="v-tile">
+            <div class="v-tile-fig">0</div>
+            <div class="v-tile-lbl">Bundled Models or Telemetry</div>
+          </div>
+          <div id="vt-b3" class="v-tile">
+            <div class="v-tile-fig">100%</div>
+            <div class="v-tile-lbl">Read-Only Music Library</div>
+          </div>
+          <div id="vt-b4" class="v-tile v-tile-wide">
+            <div class="v-tile-lbl" style="color: #f5f7fa; font-weight: 600">BYO .gguf · Kokoro · Pocket TTS</div>
+            <div class="v-tile-mono" data-layout-ignore>MIT Open Source</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="v-scene-7" data-hold>
+        <img id="v-end-emblem" class="v-end-emblem" src="assets/brand/icon.svg" alt="SFM" />
+        <div class="mask-line">
+          <div id="v-end-word" class="v-end-wordmark">SFM</div>
+        </div>
+        <div id="v-end-sub" class="v-end-sub">v1.0.0 · Windows</div>
+        <div id="v-end-road" class="v-end-road" data-layout-ignore>
+          Built in Electron as v1.<br />Native Rust overhaul next.
+        </div>
+      </section>
+
+      <audio
+        id="bg-music"
+        src="assets/audio/bed-active.wav"
+        data-start="0"
+        data-duration="40"
+        data-track-index="10"
+        data-volume="0.88"
+        data-fade-in="0.25"
+        data-fade-out="1.2"
+      ></audio>
+      <audio
+        id="sfx-hero"
+        src="assets/sfx/impactSoft_medium_001.ogg"
+        data-start="4.02"
+        data-duration="0.19"
+        data-track-index="11"
+        data-volume="0.20"
+      ></audio>
+      <audio
+        id="sfx-bento"
+        src="assets/sfx/drop_001.ogg"
+        data-start="31.15"
+        data-duration="0.11"
+        data-track-index="12"
+        data-volume="0.18"
+      ></audio>
+      <audio
+        id="sfx-end"
+        src="assets/sfx/impactBell_heavy_000.ogg"
+        data-start="36.05"
+        data-duration="1.48"
+        data-track-index="13"
+        data-volume="0.24"
+      ></audio>
+    </div>
+
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.set('#root', { opacity: 1 }, 0);
+      tl.to('#root', { opacity: 1, duration: 0.01 }, 39.99);
+
+      // Shot 1
+      tl.fromTo('#v-bloom-warm', { opacity: 0.48 }, { opacity: 1, duration: 3.8, ease: 'power2.out' }, 0);
+      tl.fromTo('#v-splash-card', { opacity: 0.65, scale: 0.965, y: 12 }, { opacity: 1, scale: 1, y: 0, duration: 1.2, ease: 'power4.out' }, 0);
+      tl.to('#v-splash-card', { scale: 1.045, duration: 2.75, ease: 'none' }, 1.2);
+      tl.fromTo('#v-cold-caption', { yPercent: 112, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.95, ease: 'power4.out' }, 0.95);
+      tl.to('#v-splash-card', { scale: 1.15, y: -24, opacity: 0, duration: 0.44, ease: 'power2.in' }, 3.85);
+      tl.to('#v-cold-caption', { yPercent: -105, opacity: 0, duration: 0.4, ease: 'power2.in' }, 3.82);
+      tl.to('#v-bloom-warm', { opacity: 0, duration: 0.55, ease: 'power2.inOut' }, 3.88);
+
+      // Shot 2
+      tl.fromTo('#v-bloom-stage', { opacity: 0 }, { opacity: 1, duration: 1.0, ease: 'power3.out' }, 4.05);
+      tl.set('#v-hero', { opacity: 1 }, 3.85);
+      tl.set('#v-voices', { opacity: 0 }, 3.85);
+      tl.set('#v-artwork', { opacity: 0 }, 3.85);
+      tl.set('#v-library', { opacity: 0 }, 3.85);
+      tl.fromTo('#v-rig', { opacity: 0, scale: 0.93, y: 38, rotateX: 6, rotateY: 0 }, { opacity: 1, scale: 1, y: 0, rotateX: 0, rotateY: 0, duration: 1.1, ease: 'power4.out' }, 4.08);
+      tl.to('#v-rig', { scale: 1.022, duration: 5.75, ease: 'none' }, 5.2);
+      tl.fromTo('#v-sheen', { x: 0 }, { x: 1320, duration: 1.5, ease: 'power2.inOut' }, 4.6);
+      tl.fromTo('#v-sheen', { opacity: 0 }, { opacity: 0.88, duration: 0.45, ease: 'power2.out' }, 4.6);
+      tl.to('#v-sheen', { opacity: 0, duration: 0.45, ease: 'power2.in' }, 5.65);
+      tl.fromTo('#vhdr-2', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 4.25);
+      tl.fromTo('#vt-2', { yPercent: 112 }, { yPercent: 0, duration: 0.85, ease: 'power4.out' }, 4.28);
+      tl.to('#vhdr-2', { opacity: 0, y: -10, duration: 0.52, ease: 'power3.inOut' }, 10.85);
+
+      // Shot 3
+      tl.to('#v-rig', { scale: 1.055, rotateY: -4.5, rotateX: 1.5, duration: 1.4, ease: 'power3.inOut' }, 11.0);
+      tl.to('#v-rig', { scale: 1.07, rotateY: -3.2, duration: 5.4, ease: 'none' }, 12.45);
+      tl.to('#v-hero', { opacity: 0, duration: 0.65, ease: 'power2.inOut' }, 11.45);
+      tl.to('#v-voices', { opacity: 1, duration: 0.65, ease: 'power2.inOut' }, 11.45);
+      tl.fromTo('#vhdr-3', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 11.1);
+      tl.fromTo('#vt-3', { yPercent: 112 }, { yPercent: 0, duration: 0.85, ease: 'power4.out' }, 11.15);
+      tl.fromTo('#v-pill-3', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power4.out' }, 11.65);
+      tl.to('#vhdr-3', { opacity: 0, y: -10, duration: 0.52, ease: 'power3.inOut' }, 17.82);
+      tl.to('#v-pill-3', { opacity: 0, y: 10, duration: 0.5, ease: 'power3.inOut' }, 17.8);
+
+      // Shot 4
+      tl.to('#v-rig', { scale: 1.0, rotateY: 0, rotateX: 1.2, duration: 1.35, ease: 'power3.inOut' }, 17.95);
+      tl.to('#v-rig', { scale: 1.024, rotateX: 0, duration: 4.6, ease: 'none' }, 19.32);
+      tl.to('#v-voices', { opacity: 0, duration: 0.62, ease: 'power2.inOut' }, 17.92);
+      tl.to('#v-artwork', { opacity: 1, duration: 0.62, ease: 'power2.inOut' }, 17.92);
+      tl.fromTo('#vhdr-4', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 18.05);
+      tl.fromTo('#vt-4', { yPercent: 112 }, { yPercent: 0, duration: 0.85, ease: 'power4.out' }, 18.1);
+      tl.fromTo('#v-pill-4', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power4.out' }, 18.55);
+      tl.to('#vhdr-4', { opacity: 0, y: -10, duration: 0.52, ease: 'power3.inOut' }, 23.82);
+      tl.to('#v-pill-4', { opacity: 0, y: 10, duration: 0.5, ease: 'power3.inOut' }, 23.8);
+
+      // Shot 5
+      tl.to('#v-rig', { scale: 0.99, rotateY: 5.5, rotateX: 2.0, duration: 1.4, ease: 'power3.inOut' }, 23.95);
+      tl.to('#v-rig', { scale: 1.015, rotateY: 0, rotateX: 0, duration: 2.1, ease: 'power3.inOut' }, 27.6);
+      tl.to('#v-rig', { scale: 1.026, duration: 1.2, ease: 'none' }, 29.72);
+      tl.to('#v-artwork', { opacity: 0, duration: 0.62, ease: 'power2.inOut' }, 23.95);
+      tl.to('#v-library', { opacity: 1, duration: 0.62, ease: 'power2.inOut' }, 23.95);
+      tl.fromTo('#vhdr-5', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 24.05);
+      tl.fromTo('#vt-5', { yPercent: 112 }, { yPercent: 0, duration: 0.85, ease: 'power4.out' }, 24.1);
+      tl.fromTo('#v-pill-5', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power4.out' }, 24.55);
+      tl.to('#vhdr-5', { opacity: 0, y: -10, duration: 0.44, ease: 'power2.in' }, 30.78);
+      tl.to('#v-pill-5', { opacity: 0, y: 10, duration: 0.42, ease: 'power2.in' }, 30.78);
+      tl.to('#v-rig', { scale: 0.87, rotateX: -4, y: -22, opacity: 0, duration: 0.52, ease: 'power2.in' }, 30.8);
+      tl.to('#v-bloom-stage', { opacity: 0.28, duration: 0.75 }, 30.85);
+
+      // Shot 6
+      tl.fromTo('#v-scene-6', { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power3.out' }, 31.18);
+      tl.fromTo('#v-bento-eye', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.62, ease: 'power4.out' }, 31.22);
+      tl.fromTo('#vt-1', { opacity: 0, y: 30, scale: 0.965 }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power4.out' }, 31.28);
+      tl.fromTo('#vt-b2', { opacity: 0, y: 30, scale: 0.965 }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power4.out' }, 31.37);
+      tl.fromTo('#vt-b3', { opacity: 0, y: 30, scale: 0.965 }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power4.out' }, 31.46);
+      tl.fromTo('#vt-b4', { opacity: 0, y: 30, scale: 0.965 }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power4.out' }, 31.55);
+      tl.to('#v-scene-6', { scale: 0.92, opacity: 0, duration: 0.46, ease: 'power2.in' }, 35.75);
+      tl.to('#v-bloom-stage', { opacity: 0, duration: 0.5 }, 35.75);
+
+      // Shot 7
+      tl.fromTo('#v-scene-7', { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power3.out' }, 36.1);
+      tl.fromTo('#v-bloom-end', { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1.04, duration: 1.5, ease: 'power3.out' }, 36.1);
+      tl.fromTo('#v-end-emblem', { opacity: 0, scale: 0.86, y: 16 }, { opacity: 1, scale: 1, y: 0, duration: 0.88, ease: 'power4.out' }, 36.15);
+      tl.fromTo('#v-end-word', { yPercent: 112, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.82, ease: 'power4.out' }, 36.32);
+      tl.fromTo('#v-end-sub', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.76, ease: 'power4.out' }, 36.52);
+      tl.fromTo('#v-end-road', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.72, ease: 'power4.out' }, 36.82);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines['root'] = tl;
+    </script>
+  </body>
+</html>

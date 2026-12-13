@@ -1,4 +1,5 @@
 import { app, BrowserWindow, protocol, screen, session } from 'electron';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BlockBankProgressEvent, DirectorStatus } from '../shared/director';
@@ -510,7 +511,9 @@ app.whenReady().then(async () => {
   const smokeMode = process.env.SFM_SMOKE_MODE || '';
   let preWindowScanResult: ScanProgress | null = null;
   if (
-    (smokeMode === 'phase5-packaged' || smokeMode === 'readme-screenshots') &&
+    (smokeMode === 'phase5-packaged' ||
+      smokeMode === 'readme-screenshots' ||
+      smokeMode === 'video-captures') &&
     activeRoots.length > 0 &&
     db.getTrackCount() === 0
   ) {
@@ -536,7 +539,8 @@ app.whenReady().then(async () => {
       (Boolean(customUserData) &&
         (smokeMode === 'phase5-packaged' ||
           smokeMode === 'phase5-onboarding' ||
-          smokeMode === 'readme-screenshots')));
+          smokeMode === 'readme-screenshots' ||
+          smokeMode === 'video-captures')));
 
   if (allowSmoke && mainWindow) {
     const outPath = process.env.SFM_SMOKE_OUTPUT!;
@@ -739,6 +743,274 @@ app.whenReady().then(async () => {
                 isPackaged: app.isPackaged,
                 externalRequests,
                 scanResult,
+                meta,
+                hasActiveWorker: director?.hasActiveWorker() ?? false,
+                sidecarPid: ttsSidecar?.getPid() ?? null,
+              },
+              null,
+              2,
+            ),
+            'utf8',
+          );
+          return;
+        }
+
+        if (smokeMode === 'video-captures') {
+          const scanResult = preWindowScanResult ?? (await scanner!.scan());
+          const captureDir = process.env.SFM_VIDEO_CAPTURE_DIR || screenshotDir;
+          if (!captureDir) {
+            throw new Error('SFM_VIDEO_CAPTURE_DIR is required for video-captures mode.');
+          }
+          fs.mkdirSync(captureDir, { recursive: true });
+
+          const recordWindowClip = async (
+            fileName: string,
+            durationSec: number,
+            choreography?: () => Promise<void>,
+          ) => {
+            win.show();
+            win.focus();
+            win.setAlwaysOnTop(true, 'screen-saver');
+            await new Promise((r) => setTimeout(r, 120));
+            const rawRect = screen.dipToScreenRect(win, win.getContentBounds());
+            const w = Math.max(2, Math.floor(rawRect.width / 2) * 2);
+            const h = Math.max(2, Math.floor(rawRect.height / 2) * 2);
+            const outFile = path.join(captureDir, fileName);
+
+            const ff = spawn(
+              'ffmpeg',
+              [
+                '-y',
+                '-f',
+                'gdigrab',
+                '-framerate',
+                '60',
+                '-draw_mouse',
+                '0',
+                '-offset_x',
+                String(Math.round(rawRect.x)),
+                '-offset_y',
+                String(Math.round(rawRect.y)),
+                '-video_size',
+                `${w}x${h}`,
+                '-t',
+                String(durationSec),
+                '-i',
+                'desktop',
+                '-c:v',
+                'libx264',
+                '-preset',
+                'ultrafast',
+                '-crf',
+                '14',
+                '-pix_fmt',
+                'yuv420p',
+                '-movflags',
+                '+faststart',
+                outFile,
+              ],
+              { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
+            );
+
+            let stderr = '';
+            ff.stderr?.on('data', (chunk) => {
+              stderr += chunk.toString();
+            });
+
+            const exitPromise = new Promise<number>((resolve, reject) => {
+              ff.on('error', reject);
+              ff.on('close', (code) => resolve(code ?? 1));
+            });
+
+            if (choreography) {
+              await new Promise((r) => setTimeout(r, 180));
+              await choreography();
+            }
+
+            const code = await exitPromise;
+            if (code !== 0) {
+              throw new Error(`ffmpeg capture failed (${fileName}, code=${code}): ${stderr.slice(-400)}`);
+            }
+            return { fileName, width: w, height: h, durationSec };
+          };
+
+          const clips: Array<{ fileName: string; width: number; height: number; durationSec: number }> = [];
+
+          // Clip 1: Startup Pulsing 3D Waveform Orb Splash (420x460 DIP)
+          if (shouldLaunchSplash) {
+            const waitSplashEnd = Date.now() + 4500;
+            while (Date.now() < waitSplashEnd) {
+              const hasSplash = await win.webContents.executeJavaScript(
+                `Boolean(document.querySelector('[data-splash-screen="true"]'))`,
+              );
+              if (hasSplash) break;
+              await new Promise((r) => setTimeout(r, 25));
+            }
+            await new Promise((r) => setTimeout(r, 220));
+            clips.push(await recordWindowClip('splash-orb.mp4', 4.6));
+
+            const deadline = Date.now() + 45_000;
+            while (Date.now() < deadline) {
+              const done = await win.webContents.executeJavaScript(
+                `Boolean(!document.querySelector('[data-splash-screen="true"]') && document.querySelector('.stage-container'))`,
+              );
+              if (done) break;
+              await new Promise((r) => setTimeout(r, 120));
+            }
+            await new Promise((r) => setTimeout(r, 600));
+          } else {
+            await new Promise((r) => setTimeout(r, 700));
+          }
+
+          // Resize cleanly to crisp 1280x800 DIP centered on primary display
+          win.setSize(1280, 800, false);
+          win.center();
+          await new Promise((r) => setTimeout(r, 650));
+
+          // Start Midnight Telemetry with Enhanced LRC karaoke lyrics
+          await win.webContents.executeJavaScript(`
+            (async () => {
+              await document.fonts.ready;
+              document.querySelectorAll('[data-init-error-banner="true"] button').forEach((b) => {
+                if ((b.textContent || '').trim() === 'Dismiss') b.click();
+              });
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 420));
+              const rows = Array.from(document.querySelectorAll('.full-track-row'));
+              const heroRow =
+                rows.find((r) => (r.textContent || '').includes('Midnight Telemetry')) || rows[0];
+              if (heroRow) {
+                const trigger = heroRow.querySelector('.full-track-wide-trigger') || heroRow;
+                trigger.click();
+              }
+              await new Promise((r) => setTimeout(r, 550));
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 500));
+              const scrubber = document.querySelector('input[aria-label="Seek playback position"]');
+              if (scrubber) {
+                const nativeSetter = Object.getOwnPropertyDescriptor(
+                  window.HTMLInputElement.prototype,
+                  'value',
+                )?.set;
+                nativeSetter?.call(scrubber, '7.8');
+                scrubber.dispatchEvent(new Event('input', { bubbles: true }));
+                scrubber.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              await new Promise((r) => setTimeout(r, 350));
+            })();
+          `);
+
+          // Clip 2: Hero DJ Stage (WebGL WarpedBackdrop + 3D Waveform Orb + Word-synced Karaoke)
+          clips.push(await recordWindowClip('hero-dj-stage.mp4', 8.5));
+
+          // Clip 3: Settings Flyout -> Host Voice & sliding All | Female | Male | Custom filter pill
+          clips.push(
+            await recordWindowClip('voice-settings.mp4', 7.2, async () => {
+              await win.webContents.executeJavaScript(`
+                (async () => {
+                  const settingsBtn = document.querySelector('button[title="Settings"]');
+                  if (settingsBtn) settingsBtn.click();
+                  await new Promise((r) => setTimeout(r, 550));
+                  const body = document.querySelector('.settings-flyout-body');
+                  const voiceCard = document.querySelector('section[aria-label="Host Voice and Station AI"]');
+                  if (body && voiceCard) {
+                    const bodyRect = body.getBoundingClientRect();
+                    const cardRect = voiceCard.getBoundingClientRect();
+                    body.scrollTo({ top: body.scrollTop + cardRect.top - bodyRect.top - 14, behavior: 'smooth' });
+                  }
+                  await new Promise((r) => setTimeout(r, 1150));
+                  document.querySelector('[data-gender-filter="female"]')?.click();
+                  await new Promise((r) => setTimeout(r, 1450));
+                  document.querySelector('[data-gender-filter="male"]')?.click();
+                  await new Promise((r) => setTimeout(r, 1450));
+                  document.querySelector('[data-gender-filter="all"]')?.click();
+                })();
+              `);
+            }),
+          );
+
+          // Close Settings cleanly and keep Midnight Telemetry active before Animated Artwork capture
+          await win.webContents.executeJavaScript(`
+            (async () => {
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 380));
+              const scrubber = document.querySelector('input[aria-label="Seek playback position"]');
+              if (scrubber) {
+                const nativeSetter = Object.getOwnPropertyDescriptor(
+                  window.HTMLInputElement.prototype,
+                  'value',
+                )?.set;
+                nativeSetter?.call(scrubber, '8.5');
+                scrubber.dispatchEvent(new Event('input', { bubbles: true }));
+                scrubber.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              await new Promise((r) => setTimeout(r, 250));
+            })();
+          `);
+
+          // Clip 4: Liquid Glass Animated Artwork Modal -> variant selection -> smooth return to stage
+          clips.push(
+            await recordWindowClip('animated-artwork.mp4', 7.0, async () => {
+              await win.webContents.executeJavaScript(`
+                (async () => {
+                  await new Promise((r) => setTimeout(r, 200));
+                  const motionBtn = document.querySelector('[data-open-animated-art="stage"]');
+                  if (motionBtn) motionBtn.click();
+                  await new Promise((r) => setTimeout(r, 2300));
+                  const radios = Array.from(document.querySelectorAll('.animated-art-variants button[role="radio"]'));
+                  if (radios[1]) radios[1].click();
+                  await new Promise((r) => setTimeout(r, 1050));
+                  if (radios[0]) radios[0].click();
+                  await new Promise((r) => setTimeout(r, 1100));
+                  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                })();
+              `);
+            }),
+          );
+
+          await new Promise((r) => setTimeout(r, 300));
+
+          // Clip 5: Full Library ModeSwitcher (DJ Stage -> Albums 5x2 Grid + Mini-Player Dock -> Tracks + Like Heart)
+          clips.push(
+            await recordWindowClip('library-views.mp4', 8.5, async () => {
+              await win.webContents.executeJavaScript(`
+                (async () => {
+                  await new Promise((r) => setTimeout(r, 280));
+                  window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+                  await new Promise((r) => setTimeout(r, 3600));
+                  window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+                  await new Promise((r) => setTimeout(r, 1300));
+                  const activeRow =
+                    document.querySelector('.full-track-row.current') ||
+                    document.querySelector('.full-track-row');
+                  const likeBtn = activeRow?.querySelector('.like-btn');
+                  if (likeBtn && likeBtn.getAttribute('aria-pressed') !== 'true') {
+                    likeBtn.click();
+                  }
+                })();
+              `);
+            }),
+          );
+
+          win.setAlwaysOnTop(false);
+
+          const meta = await win.webContents.executeJavaScript(`
+            (() => ({
+              title: document.title,
+              backdropMode: document.querySelector('.backdrop-root')?.getAttribute('data-render-mode') || null,
+              hasErrorBanner: Boolean(document.querySelector('[data-init-error-banner="true"]')),
+            }))()
+          `);
+
+          fs.writeFileSync(
+            outPath,
+            JSON.stringify(
+              {
+                smokeMode,
+                isPackaged: app.isPackaged,
+                externalRequests,
+                scanResult,
+                clips,
                 meta,
                 hasActiveWorker: director?.hasActiveWorker() ?? false,
                 sidecarPid: ttsSidecar?.getPid() ?? null,

@@ -36,3 +36,20 @@ npm-debug.log*
 .env.*
 .DS_Store
 Thumbs.db
+
+# Launch video workspace build caches & raw captures
+video/node_modules/
+video/captures/
+video/out/
+video/qa-frames/
+video/.remotion/
+video/.cache/
+video/composition/.hyperframes/
+video/composition/assets/clips/
+video/composition/assets/audio/
+video/composition-vertical/.hyperframes/
+video/composition-vertical/assets/
+
+# Local agent skill directories
+.agents/
+.skills/

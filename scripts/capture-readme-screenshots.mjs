@@ -626,14 +626,17 @@ function seedUserData(userDataDir, musicDir) {
   db.close();
 }
 
-const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sfm-readme-shots-'));
+const isVideoMode = process.argv.includes('--mode') && process.argv[process.argv.indexOf('--mode') + 1] === 'video';
+const videoCaptureDir = path.join(rootDir, 'video', 'captures');
+const targetDir = isVideoMode ? videoCaptureDir : outAssetsDir;
+const workDir = fs.mkdtempSync(path.join(os.tmpdir(), isVideoMode ? 'sfm-video-caps-' : 'sfm-readme-shots-'));
 
 try {
   const musicDir = path.join(workDir, 'Music');
   const udDir = path.join(workDir, 'userData');
   const outJson = path.join(workDir, 'capture-report.json');
 
-  fs.mkdirSync(outAssetsDir, { recursive: true });
+  fs.mkdirSync(targetDir, { recursive: true });
   seedSyntheticLibrary(musicDir);
   seedUserData(udDir, musicDir);
 
@@ -643,29 +646,39 @@ try {
       SFM_USER_DATA_DIR: udDir,
       SFM_SKIP_STARTUP_SCAN: '1',
       SFM_SKIP_TTS_STARTUP: '1',
-      SFM_SMOKE_MODE: 'readme-screenshots',
+      SFM_SMOKE_MODE: isVideoMode ? 'video-captures' : 'readme-screenshots',
       SFM_SMOKE_OUTPUT: outJson,
-      SFM_SMOKE_SCREENSHOT_DIR: outAssetsDir,
+      SFM_SMOKE_SCREENSHOT_DIR: targetDir,
+      SFM_VIDEO_CAPTURE_DIR: targetDir,
     },
-    timeout: 120_000,
+    timeout: isVideoMode ? 240_000 : 120_000,
     encoding: 'utf8',
   });
 
   if (run.status !== 0 || !fs.existsSync(outJson)) {
-    throw new Error(`Screenshot capture failed (status=${run.status}): ${run.stderr || run.stdout}`);
+    throw new Error(`Capture failed (status=${run.status}): ${run.stderr || run.stdout}`);
   }
 
   const report = JSON.parse(fs.readFileSync(outJson, 'utf8'));
-  const expectedFiles = [
-    'splash-orb.png',
-    'hero-dj-stage.png',
-    'albums-view.png',
-    'tracks-view.png',
-    'settings-voices.png',
-    'animated-artwork-modal.png',
-  ];
+  const expectedFiles = isVideoMode
+    ? [
+        'splash-orb.mp4',
+        'hero-dj-stage.mp4',
+        'voice-settings.mp4',
+        'animated-artwork.mp4',
+        'library-views.mp4',
+      ]
+    : [
+        'splash-orb.png',
+        'hero-dj-stage.png',
+        'albums-view.png',
+        'tracks-view.png',
+        'settings-voices.png',
+        'animated-artwork-modal.png',
+      ];
+  const minBytes = isVideoMode ? 50_000 : 10_000;
   const captured = expectedFiles.map((name) => {
-    const p = path.join(outAssetsDir, name);
+    const p = path.join(targetDir, name);
     const exists = fs.existsSync(p);
     const bytes = exists ? fs.statSync(p).size : 0;
     return { name, exists, bytes };
@@ -677,13 +690,17 @@ try {
     report.externalRequests?.length === 0 &&
     report.hasActiveWorker === false &&
     report.sidecarPid === null &&
-    captured.every((c) => c.exists && c.bytes > 10_000);
+    captured.every((c) => c.exists && c.bytes > minBytes);
 
   if (!allOk) {
-    console.error('README screenshot verification failed.');
+    console.error(`${isVideoMode ? 'Video clip' : 'README screenshot'} verification failed.`);
     process.exit(1);
   }
-  console.log('README SCREENSHOTS CAPTURED SUCCESSFULLY');
+  console.log(
+    isVideoMode
+      ? 'VIDEO CLIPS CAPTURED SUCCESSFULLY'
+      : 'README SCREENSHOTS CAPTURED SUCCESSFULLY',
+  );
 } finally {
   fs.rmSync(workDir, { recursive: true, force: true });
 }
