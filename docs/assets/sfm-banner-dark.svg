@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="84" viewBox="0 0 320 84" fill="none">
+  <defs>
+    <radialGradient id="orbGlowDark" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#8BE9FF"/>
+      <stop offset="42%" stop-color="#5B8CFF"/>
+      <stop offset="78%" stop-color="#6F3BFF"/>
+      <stop offset="100%" stop-color="#141326"/>
+    </radialGradient>
+    <linearGradient id="waveDark" x1="16" y1="42" x2="72" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7EE8FA"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="ringDark" x1="14" y1="12" x2="74" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.25"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(38, 0)">
+    <circle cx="44" cy="42" r="30" fill="url(#orbGlowDark)"/>
+    <circle cx="44" cy="42" r="30" stroke="url(#ringDark)" stroke-width="1.5"/>
+    <circle cx="44" cy="42" r="35" stroke="#818CF8" stroke-opacity="0.24" stroke-width="1"/>
+    <path d="M19 42 C25 32, 31 52, 37 42 C41 35, 45 27, 49 42 C53 54, 59 32, 69 42" stroke="url(#waveDark)" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+    <path d="M21 44 C28 49, 34 36, 42 43 C49 49, 57 38, 67 43" stroke="#E0F2FE" stroke-opacity="0.55" stroke-width="1.35" stroke-linecap="round" fill="none"/>
+    <text x="94" y="54" fill="#F8FAFC" font-family="Montserrat, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="44" font-weight="800" letter-spacing="0.08em">SFM</text>
+  </g>
+</svg>

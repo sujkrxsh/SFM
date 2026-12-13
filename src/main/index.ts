@@ -495,7 +495,11 @@ app.whenReady().then(async () => {
 
   const smokeMode = process.env.SFM_SMOKE_MODE || '';
   let preWindowScanResult: ScanProgress | null = null;
-  if (smokeMode === 'phase5-packaged' && activeRoots.length > 0 && db.getTrackCount() === 0) {
+  if (
+    (smokeMode === 'phase5-packaged' || smokeMode === 'readme-screenshots') &&
+    activeRoots.length > 0 &&
+    db.getTrackCount() === 0
+  ) {
     preWindowScanResult = await scanner.scan();
   }
 
@@ -516,7 +520,9 @@ app.whenReady().then(async () => {
     Boolean(mainWindow) &&
     (!app.isPackaged ||
       (Boolean(customUserData) &&
-        (smokeMode === 'phase5-packaged' || smokeMode === 'phase5-onboarding')));
+        (smokeMode === 'phase5-packaged' ||
+          smokeMode === 'phase5-onboarding' ||
+          smokeMode === 'readme-screenshots')));
 
   if (allowSmoke && mainWindow) {
     const outPath = process.env.SFM_SMOKE_OUTPUT!;
@@ -567,6 +573,165 @@ app.whenReady().then(async () => {
           fs.writeFileSync(
             outPath,
             JSON.stringify({ smokeMode, isPackaged: app.isPackaged, externalRequests, report }, null, 2),
+            'utf8',
+          );
+          return;
+        }
+
+        if (smokeMode === 'readme-screenshots') {
+          const scanResult = preWindowScanResult ?? (await scanner!.scan());
+
+          // 1. Capture Startup Pulsing-Orb Splash (420x460) BEFORE morph completes
+          if (shouldLaunchSplash) {
+            const waitSplashEnd = Date.now() + 4000;
+            while (Date.now() < waitSplashEnd) {
+              const hasSplash = await win.webContents.executeJavaScript(
+                `Boolean(document.querySelector('[data-splash-screen="true"]'))`,
+              );
+              if (hasSplash) break;
+              await new Promise((r) => setTimeout(r, 25));
+            }
+            await new Promise((r) => setTimeout(r, 420));
+            await capturePng('splash-orb.png');
+
+            const deadline = Date.now() + 45_000;
+            while (Date.now() < deadline) {
+              const done = await win.webContents.executeJavaScript(
+                `Boolean(!document.querySelector('[data-splash-screen="true"]') && document.querySelector('.stage-container'))`,
+              );
+              if (done) break;
+              await new Promise((r) => setTimeout(r, 120));
+            }
+            await new Promise((r) => setTimeout(r, 650));
+          } else {
+            await new Promise((r) => setTimeout(r, 700));
+          }
+
+          // Resize cleanly to crisp 1280x800 for desktop showcase captures
+          win.setSize(1280, 800, false);
+          win.center();
+          await new Promise((r) => setTimeout(r, 650));
+
+          // Start playing the hero track ("Midnight Telemetry") with Enhanced LRC karaoke lyrics
+          await win.webContents.executeJavaScript(`
+            (async () => {
+              await document.fonts.ready;
+              document.querySelectorAll('[data-init-error-banner="true"] button').forEach((b) => {
+                if ((b.textContent || '').trim() === 'Dismiss') b.click();
+              });
+              // Switch to Tracks view (3), click Midnight Telemetry's row trigger, then return to DJ Stage (1)
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 450));
+              const rows = Array.from(document.querySelectorAll('.full-track-row'));
+              const heroRow =
+                rows.find((r) => (r.textContent || '').includes('Midnight Telemetry')) || rows[0];
+              if (heroRow) {
+                const trigger = heroRow.querySelector('.full-track-wide-trigger') || heroRow;
+                trigger.click();
+              }
+              await new Promise((r) => setTimeout(r, 650));
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 550));
+              // Seek into active Enhanced LRC stanza (~10.55 s) for luminous mid-word karaoke highlight
+              const scrubber = document.querySelector('input[aria-label="Seek playback position"]');
+              if (scrubber) {
+                const nativeSetter = Object.getOwnPropertyDescriptor(
+                  window.HTMLInputElement.prototype,
+                  'value',
+                )?.set;
+                nativeSetter?.call(scrubber, '10.55');
+                scrubber.dispatchEvent(new Event('input', { bubbles: true }));
+                scrubber.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              await new Promise((r) => setTimeout(r, 900));
+            })();
+          `);
+          await capturePng('hero-dj-stage.png');
+
+          // 2. Albums Grid View + Mini-Player Dock
+          await win.webContents.executeJavaScript(`
+            (async () => {
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 750));
+            })();
+          `);
+          await capturePng('albums-view.png');
+
+          // 3. Tracks Table View + Liked Heart on playing track + Equalizer + Mini-Player Dock
+          await win.webContents.executeJavaScript(`
+            (async () => {
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 600));
+              const activeRow =
+                document.querySelector('.full-track-row.current') ||
+                document.querySelector('.full-track-row');
+              const likeBtn = activeRow?.querySelector('.like-btn');
+              if (likeBtn && likeBtn.getAttribute('aria-pressed') !== 'true') {
+                likeBtn.click();
+              }
+              await new Promise((r) => setTimeout(r, 420));
+            })();
+          `);
+          await capturePng('tracks-view.png');
+
+          // 4. Settings Flyout open on Host Voice & Broadcast section over DJ Stage
+          await win.webContents.executeJavaScript(`
+            (async () => {
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 450));
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 320));
+              const settingsBtn = document.querySelector('button[title="Settings"]');
+              if (settingsBtn) settingsBtn.click();
+              await new Promise((r) => setTimeout(r, 520));
+              const body = document.querySelector('.settings-flyout-body');
+              const voiceCard = document.querySelector('section[aria-label="Host Voice and Station AI"]');
+              if (body && voiceCard) {
+                const bodyRect = body.getBoundingClientRect();
+                const cardRect = voiceCard.getBoundingClientRect();
+                body.scrollTop += cardRect.top - bodyRect.top - 14;
+              }
+              await new Promise((r) => setTimeout(r, 380));
+            })();
+          `);
+          await capturePng('settings-voices.png');
+
+          // 5. Animated Artwork Modal over DJ Stage
+          await win.webContents.executeJavaScript(`
+            (async () => {
+              window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              await new Promise((r) => setTimeout(r, 420));
+              const motionBtn = document.querySelector('[data-open-animated-art="stage"]');
+              if (motionBtn) motionBtn.click();
+              await new Promise((r) => setTimeout(r, 700));
+            })();
+          `);
+          await capturePng('animated-artwork-modal.png');
+
+          const meta = await win.webContents.executeJavaScript(`
+            (() => ({
+              title: document.title,
+              backdropMode: document.querySelector('.backdrop-root')?.getAttribute('data-render-mode') || null,
+              hasErrorBanner: Boolean(document.querySelector('[data-init-error-banner="true"]')),
+              modalOpen: Boolean(document.querySelector('[data-animated-art-modal="true"]') || document.querySelector('.animated-art-backdrop')),
+            }))()
+          `);
+
+          fs.writeFileSync(
+            outPath,
+            JSON.stringify(
+              {
+                smokeMode,
+                isPackaged: app.isPackaged,
+                externalRequests,
+                scanResult,
+                meta,
+                hasActiveWorker: director?.hasActiveWorker() ?? false,
+                sidecarPid: ttsSidecar?.getPid() ?? null,
+              },
+              null,
+              2,
+            ),
             'utf8',
           );
           return;

@@ -489,6 +489,103 @@ export function registerIpcHandlers(deps: {
   handle(IPC_CHANNELS.ARTWORK_SEARCH_APPLE, async (_evt, rawPayload) => {
     const parsed = ArtworkSearchApplePayloadSchema.safeParse(rawPayload ?? {});
     if (!parsed.success) return fail('INVALID_PAYLOAD', 'Invalid Apple Music search payload.');
+    if (
+      process.env.SFM_SMOKE_MODE === 'readme-screenshots' &&
+      Boolean(process.env.SFM_USER_DATA_DIR)
+    ) {
+      const tracks = db.getAllAvailableTracks();
+      const hero =
+        tracks.find((t) => t.displayAlbum.toLowerCase().includes('midnight telemetry')) ?? tracks[0];
+      const second =
+        tracks.find((t) => t.displayAlbum.toLowerCase().includes('glass horizon')) ?? tracks[1] ?? hero;
+      return ok([
+        {
+          collectionId: 9001001,
+          albumName: hero?.displayAlbum || 'Midnight Telemetry',
+          artistName: hero?.displayArtist || 'Nova Pulse',
+          releaseYear: 2026,
+          collectionViewUrl: 'https://music.apple.com/us/album/midnight-telemetry/9001001',
+          artworkDataUrl: hero?.artworkUrl ?? null,
+          variants: [
+            {
+              id: 'demo-sq-1080',
+              variant: 'square' as const,
+              width: 1080,
+              height: 1080,
+              codecs: 'avc1.640028',
+              codecFamily: 'h264' as const,
+              bandwidth: 3_200_000,
+              playlistUrl: 'https://example.invalid/demo-1080.m3u8',
+              estimatedBytes: 3_980_000,
+              exactBytes: true,
+              durationSec: 10,
+            },
+            {
+              id: 'demo-sq-2160',
+              variant: 'square' as const,
+              width: 2160,
+              height: 2160,
+              codecs: 'avc1.640033',
+              codecFamily: 'h264' as const,
+              bandwidth: 8_100_000,
+              playlistUrl: 'https://example.invalid/demo-2160.m3u8',
+              estimatedBytes: 9_640_000,
+              exactBytes: true,
+              durationSec: 10,
+            },
+            {
+              id: 'demo-tall-1440',
+              variant: 'tall' as const,
+              width: 1440,
+              height: 1920,
+              codecs: 'hvc1.1.6.L123.90',
+              codecFamily: 'hevc' as const,
+              bandwidth: 5_400_000,
+              playlistUrl: 'https://example.invalid/demo-tall.m3u8',
+              estimatedBytes: 6_350_000,
+              exactBytes: true,
+              durationSec: 10,
+            },
+          ],
+        },
+        {
+          collectionId: 9001002,
+          albumName: `${hero?.displayAlbum || 'Midnight Telemetry'} (Late Night Edition)`,
+          artistName: hero?.displayArtist || 'Nova Pulse',
+          releaseYear: 2026,
+          collectionViewUrl: 'https://music.apple.com/us/album/midnight-telemetry-deluxe/9001002',
+          artworkDataUrl: second?.artworkUrl ?? hero?.artworkUrl ?? null,
+          variants: [
+            {
+              id: 'demo-deluxe-1080',
+              variant: 'square' as const,
+              width: 1080,
+              height: 1080,
+              codecs: 'avc1.640028',
+              codecFamily: 'h264' as const,
+              bandwidth: 2_900_000,
+              playlistUrl: 'https://example.invalid/demo-deluxe-1080.m3u8',
+              estimatedBytes: 3_420_000,
+              exactBytes: true,
+              durationSec: 10,
+            },
+            {
+              id: 'demo-deluxe-2160',
+              variant: 'square' as const,
+              width: 2160,
+              height: 2160,
+              codecs: 'avc1.640033',
+              codecFamily: 'h264' as const,
+              bandwidth: 7_400_000,
+              playlistUrl: 'https://example.invalid/demo-deluxe-2160.m3u8',
+              estimatedBytes: 8_210_000,
+              exactBytes: true,
+              durationSec: 10,
+            },
+          ],
+        },
+      ]);
+    }
     const candidates = await animatedArtwork.searchAppleMusic(parsed.data);
     return ok(candidates);
   });
@@ -590,6 +687,12 @@ export function registerIpcHandlers(deps: {
   handle(IPC_CHANNELS.DIRECTOR_GENERATE_BANK, async (_evt, rawPayload) => {
     const parsed = DirectorGenerateBankPayloadSchema.safeParse(rawPayload ?? {});
     if (!parsed.success) return fail('INVALID_PAYLOAD', 'Invalid block bank generation payload.');
+    if (
+      process.env.SFM_SMOKE_MODE === 'readme-screenshots' &&
+      Boolean(process.env.SFM_USER_DATA_DIR)
+    ) {
+      await new Promise((r) => setTimeout(r, 1100));
+    }
     const prefs = loadUserPreferences(db);
     const summary = await director.generateBlockBank({
       requestId: parsed.data.requestId ?? `bank-${Date.now()}`,
